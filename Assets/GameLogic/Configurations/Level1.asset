@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c79bb86a569b30a4d955603a9e46cf0c, type: 3}
+  m_Name: Level1
+  m_EditorClassIdentifier: 
+  duration: 180
+  nextScenePath: Assets/Scenes/Level2.unity
+  objectives:
+  - id: bridge
+    description: Cross the bridge
+    requiredCollectible: 
+  - id: a3
+    description: Reach A3
+    requiredCollectible: 
+  - id: a2
+    description: Reach A2
+    requiredCollectible: 
+  - id: a1
+    description: Reach A1
+    requiredCollectible: 
+  maxEnergy: 100
+  movementDrain: 0.65
+  restRecovery: 3
+  shelterRecovery: 8
+  rainDrain: 0
+  dizzyThreshold: 0.25
+  dizzyMovementMultiplier: 0.7
+  collapseDuration: 2
+  breathingRecovery: 20
+  standUpThreshold: 0.35
