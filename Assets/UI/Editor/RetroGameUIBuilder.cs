@@ -1,0 +1,398 @@
+using System;
+using System.Linq;
+using TMPro;
+using UnityEditor;
+using UnityEditor.Events;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+// Tools > XMUM UI: builds the in-level retro UI (HUD, pop-ups, pause, results, fades) as one prefab
+// and installs it in Level1-3. The prototype HUD is hidden, not deleted; the prototype rain overlay stays.
+public static class RetroGameUIBuilder
+{
+    private const string PrefabPath = RetroUIKit.PrefabsFolder + "Retro Game UI.prefab";
+    private const string InstanceName = "XMUM Retro Game UI";
+    private const string PrototypeHudName = "Game Logic HUD";
+    private const string Icons = "Assets/GameLogic/Prototype/Icons/";
+    private static readonly string[] LevelScenes =
+    {
+        "Assets/Scenes/Level1.unity", "Assets/Scenes/Level2.unity", "Assets/Scenes/Level3.unity"
+    };
+
+    private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
+    private static readonly Vector2 TopLeft = new Vector2(0, 1);
+    private static readonly Vector2 TopCenter = new Vector2(0.5f, 1);
+    private static readonly Vector2 TopRight = new Vector2(1, 1);
+
+    [MenuItem("Tools/XMUM UI/3. Build Retro Game UI Prefab", priority = 3)]
+    public static void BuildPrefab() => Build();
+
+    [MenuItem("Tools/XMUM UI/4. Install Retro Game UI In Levels 1-3", priority = 4)]
+    public static void InstallInLevels()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogError("Stop Play Mode before using the XMUM UI tools.");
+            return;
+        }
+
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+
+        GameObject prefab = Build();
+        if (prefab == null)
+            return;
+
+        SceneSetup[] previous = EditorSceneManager.GetSceneManagerSetup();
+        try
+        {
+            foreach (string path in LevelScenes)
+                Install(prefab, path);
+        }
+        finally
+        {
+            if (previous.Length > 0 && previous.All(setup => !string.IsNullOrEmpty(setup.path)))
+                EditorSceneManager.RestoreSceneManagerSetup(previous);
+        }
+    }
+
+    private static void Install(GameObject prefab, string path)
+    {
+        Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+
+        foreach (GameObject old in scene.GetRootGameObjects().Where(root => root.name == InstanceName))
+            Object.DestroyImmediate(old);
+
+        int hidden = 0;
+        foreach (GameObject root in scene.GetRootGameObjects())
+        foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            if (child.name == PrototypeHudName)
+            {
+                child.gameObject.SetActive(false);
+                hidden++;
+            }
+
+        if (!scene.GetRootGameObjects().Any(root => root.GetComponentInChildren<GameManager>(true) != null))
+            Debug.LogWarning($"{path} has no GameManager; the retro HUD will stay hidden there.");
+
+        var ui = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+        ui.name = InstanceName;
+
+        if (!scene.GetRootGameObjects().Any(root => root.GetComponentInChildren<EventSystem>(true) != null))
+        {
+            var events = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            SceneManager.MoveGameObjectToScene(events, scene);
+        }
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log($"Retro game UI installed in {path} (prototype HUD hidden: {hidden}).");
+    }
+
+    private static GameObject Build()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogError("Stop Play Mode before using the XMUM UI tools.");
+            return null;
+        }
+
+        RetroUIKit kit = RetroUIKit.Load();
+        GameObject root = BuildUI(kit);
+        try
+        {
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            Debug.Log("Built " + PrefabPath);
+            return prefab;
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    // ---------- Layout ----------
+
+    private static GameObject BuildUI(RetroUIKit kit)
+    {
+        var root = new GameObject(InstanceName, typeof(RectTransform)) { layer = 5 };
+        var canvas = root.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 20;
+        var scaler = root.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 0.5f;
+        root.AddComponent<GraphicRaycaster>();
+        var ui = root.AddComponent<RetroGameUI>();
+
+        // ----- HUD -----
+        RectTransform hud = RetroUIKit.Stretch(RetroUIKit.Node("HUD", root.transform));
+        Bind(ui, "hud", hud.gameObject);
+
+        // Time and energy, top left.
+        Image vitals = kit.Panel(hud, "Vitals", Vector2.zero, new Vector2(470, 150), RetroPalette.Slate, 10f);
+        Anchor(vitals.rectTransform, TopLeft, new Vector2(24, -24));
+        Icon(vitals.transform, "Clock Icon", Icons + "Clock.png", new Vector2(-190, 32), RetroPalette.Yellow);
+        Bind(ui, "timerText", kit.Title(vitals.transform, "Timer", "03:00", 48, RetroPalette.Cream,
+            new Vector2(20, 32), new Vector2(320, 64), true, TextAlignmentOptions.Left));
+
+        RectTransform energyRow = RetroUIKit.Place(RetroUIKit.Node("Energy", vitals.transform), Center,
+            new Vector2(0, -36), new Vector2(450, 50));
+        Bind(ui, "energyRow", energyRow.gameObject);
+        Icon(energyRow, "Energy Icon", Icons + "Energy.png", new Vector2(-190, 0), RetroPalette.Yellow);
+        var cells = new Image[10];
+        for (int i = 0; i < cells.Length; i++)
+            cells[i] = kit.Panel(energyRow, "Energy Block " + (i + 1), new Vector2(-146 + i * 28, 0),
+                new Vector2(24, 36), RetroPalette.Green, 0f, 0.5f);
+        BindArray(ui, "energyCells", cells);
+        Bind(ui, "energyLabel", kit.Title(energyRow, "Energy State", "OK", 16, RetroPalette.Cream,
+            new Vector2(182, 0), new Vector2(90, 40)));
+
+        // Level and objective, top centre.
+        Image objective = kit.Panel(hud, "Objective", Vector2.zero, new Vector2(820, 150), RetroPalette.Slate, 10f);
+        Anchor(objective.rectTransform, TopCenter, new Vector2(0, -24));
+        Bind(ui, "levelText", kit.Title(objective.transform, "Level", "LEVEL 1", 18, RetroPalette.Yellow,
+            new Vector2(0, 46), new Vector2(780, 30)));
+        TextMeshProUGUI goal = kit.Body(objective.transform, "Goal", "REACH CLASS", 46, RetroPalette.Cream,
+            new Vector2(0, 4), new Vector2(780, 46), TextAlignmentOptions.Center, true);
+        TextMeshProUGUI status = kit.Body(objective.transform, "Status", "", 32, RetroPalette.Orange,
+            new Vector2(0, -42), new Vector2(780, 36));
+        FitOneLine(goal, 26);
+        FitOneLine(status, 20);
+        Bind(ui, "objectiveText", goal);
+        Bind(ui, "statusText", status);
+
+        // Pause button and route progress, top right.
+        RetroButton pause = kit.MakeButton(hud, "Pause Button", "PAUSE", Vector2.zero, new Vector2(250, 70), 24);
+        Anchor((RectTransform)pause.transform, TopRight, new Vector2(-24, -24));
+        Bind(ui, "pauseButton", pause.gameObject);
+        UnityEventTools.AddPersistentListener(Click(pause), ui.Pause);
+
+        Image progress = kit.Panel(hud, "Route Progress", Vector2.zero, new Vector2(250, 76), RetroPalette.Slate, 8f);
+        Anchor(progress.rectTransform, TopRight, new Vector2(-24, -112));
+        Bind(ui, "progressGroup", progress.gameObject);
+        Bind(ui, "progressText", kit.Title(progress.transform, "Progress Text", "ROUTE 0%", 16, RetroPalette.Cream,
+            new Vector2(0, 14), new Vector2(230, 30)));
+        Image track = kit.Panel(progress.transform, "Progress Track", new Vector2(0, -16), new Vector2(214, 22),
+            RetroPalette.Hex(0x2A2A44), 0f, 0.5f);
+        RectTransform fill = RetroUIKit.Node("Progress Fill", track.transform);
+        fill.anchorMin = Vector2.zero;
+        fill.anchorMax = new Vector2(0, 1);
+        fill.offsetMin = new Vector2(4, 4);
+        fill.offsetMax = new Vector2(-4, -4);
+        Image fillImage = fill.gameObject.AddComponent<Image>();
+        fillImage.color = RetroPalette.Green;
+        fillImage.raycastTarget = false;
+        Bind(ui, "progressFill", fill);
+
+        // Controls reminder along the bottom.
+        RectTransform strip = RetroUIKit.Node("Controls Strip", hud);
+        strip.anchorMin = Vector2.zero;
+        strip.anchorMax = new Vector2(1, 0);
+        strip.pivot = new Vector2(0.5f, 0);
+        strip.anchoredPosition = Vector2.zero;
+        strip.sizeDelta = new Vector2(0, 48);
+        Image stripImage = strip.gameObject.AddComponent<Image>();
+        stripImage.color = RetroPalette.Hex(0x1B1B2F, 0.8f);
+        stripImage.raycastTarget = false;
+        Bind(ui, "controlsText", kit.Body(strip, "Controls", "", 30, RetroPalette.Cream, Vector2.zero,
+            new Vector2(1600, 48)));
+
+        // Pop-up message banner.
+        RectTransform toastRoot = RetroUIKit.Place(RetroUIKit.Node("Toast", hud), TopCenter, new Vector2(0, -214),
+            new Vector2(1240, 70));
+        RetroToast toast = toastRoot.gameObject.AddComponent<RetroToast>();
+        Image toastBox = kit.Panel(toastRoot, "Toast Box", Vector2.zero, new Vector2(1240, 70), RetroPalette.Cream, 8f);
+        toastBox.gameObject.AddComponent<RetroPanelPop>();
+        TextMeshProUGUI toastText = kit.Title(toastBox.transform, "Toast Text", "", 20, RetroPalette.Ink,
+            new Vector2(0, 2), new Vector2(1200, 66));
+        FitOneLine(toastText, 12);
+        Bind(toast, "box", toastBox.gameObject);
+        Bind(toast, "background", toastBox);
+        Bind(toast, "label", toastText);
+        Bind(ui, "toast", toast);
+        toastBox.gameObject.SetActive(false);
+
+        // "You collapsed" warning (gameplay continues underneath).
+        RectTransform collapsed = RetroUIKit.Place(RetroUIKit.Node("Collapsed Warning", hud), Center,
+            new Vector2(0, 40), new Vector2(1400, 220));
+        kit.Title(collapsed, "Collapsed Title", "YOU COLLAPSED!", 60, RetroPalette.Red, new Vector2(0, 40),
+            new Vector2(1400, 90), true);
+        TextMeshProUGUI breathe = kit.Body(collapsed, "Breathe Hint", "HOLD SPACE TO CATCH YOUR BREATH", 46,
+            RetroPalette.Cream, new Vector2(0, -40), new Vector2(1400, 60), TextAlignmentOptions.Center, true);
+        breathe.gameObject.AddComponent<CanvasGroup>();
+        breathe.gameObject.AddComponent<RetroBlink>().Configure(0.5f, 0.3f);
+        Bind(ui, "collapsedOverlay", collapsed.gameObject);
+        collapsed.gameObject.SetActive(false);
+
+        // ----- Screens -----
+        RectTransform dimmer = RetroUIKit.Stretch(RetroUIKit.Node("Dimmer", root.transform));
+        Image dim = dimmer.gameObject.AddComponent<Image>();
+        dim.color = RetroPalette.Hex(0x1B1B2F, 0.72f);
+        Bind(ui, "dimmer", dimmer.gameObject);
+        dimmer.gameObject.SetActive(false);
+
+        // Pause.
+        Image pausePanel = Screen(root.transform, kit, "Pause Menu", "PAUSED", RetroPalette.Orange,
+            new Vector2(640, 520));
+        RetroButton resume = kit.MakeButton(pausePanel.transform, "RESUME Button", "RESUME", new Vector2(0, 100),
+            new Vector2(460, 72));
+        RetroButton restart = kit.MakeButton(pausePanel.transform, "RESTART Button", "RESTART", new Vector2(0, 12),
+            new Vector2(460, 72));
+        RetroButton pauseMenu = kit.MakeButton(pausePanel.transform, "MAIN MENU Button", "MAIN MENU",
+            new Vector2(0, -76), new Vector2(460, 72));
+        kit.Body(pausePanel.transform, "Hint", "ESC: RESUME", 32, RetroPalette.Cream, new Vector2(0, -180),
+            new Vector2(560, 40));
+        UnityEventTools.AddPersistentListener(Click(resume), ui.Resume);
+        UnityEventTools.AddPersistentListener(Click(restart), ui.Restart);
+        UnityEventTools.AddPersistentListener(Click(pauseMenu), ui.MainMenu);
+        Focus(pausePanel, resume);
+        Bind(ui, "pausePanel", pausePanel.gameObject);
+
+        // Level complete.
+        Image win = Screen(root.transform, kit, "Level Complete", "LEVEL COMPLETE!", RetroPalette.Green,
+            new Vector2(820, 580));
+        kit.Body(win.transform, "Message", "YOU MADE IT TO CLASS ON TIME!", 42, RetroPalette.Cream,
+            new Vector2(0, 150), new Vector2(760, 50));
+        Bind(ui, "winStats", kit.Body(win.transform, "Stats", "", 42, RetroPalette.Cream, new Vector2(0, 50),
+            new Vector2(520, 110), TextAlignmentOptions.Left));
+        Bind(ui, "winGrade", kit.Title(win.transform, "Grade", "GRADE: A", 34, RetroPalette.Yellow,
+            new Vector2(0, -60), new Vector2(760, 60), true));
+        RetroButton next = kit.MakeButton(win.transform, "NEXT LEVEL Button", "NEXT", new Vector2(-250, -190),
+            new Vector2(230, 72), 22);
+        RetroButton winRetry = kit.MakeButton(win.transform, "RETRY Button", "RETRY", new Vector2(0, -190),
+            new Vector2(230, 72), 22);
+        RetroButton winMenu = kit.MakeButton(win.transform, "MENU Button", "MENU", new Vector2(250, -190),
+            new Vector2(230, 72), 22);
+        UnityEventTools.AddPersistentListener(Click(next), ui.NextLevel);
+        UnityEventTools.AddPersistentListener(Click(winRetry), ui.Restart);
+        UnityEventTools.AddPersistentListener(Click(winMenu), ui.MainMenu);
+        Bind(ui, "nextButton", next.gameObject);
+        Focus(win, next);
+        Bind(ui, "winPanel", win.gameObject);
+
+        // Final victory with confetti.
+        RectTransform final = RetroUIKit.Stretch(RetroUIKit.Node("Final Victory", root.transform));
+        RetroUIKit.Stretch(RetroUIKit.Node("Confetti", final)).gameObject.AddComponent<RetroConfetti>();
+        Image finalPanel = Screen(final, kit, "Victory Panel", "FINAL EXAM PASSED!", RetroPalette.Yellow,
+            new Vector2(940, 600));
+        finalPanel.gameObject.SetActive(true);
+        kit.Body(finalPanel.transform, "Message",
+            "CONGRATULATIONS! YOU BEAT THE CLOCK AND\nMADE IT TO EVERY CLASS ON TIME!", 40, RetroPalette.Cream,
+            new Vector2(0, 140), new Vector2(880, 100));
+        Bind(ui, "finalStats", kit.Body(finalPanel.transform, "Stats", "", 42, RetroPalette.Cream, new Vector2(0, 20),
+            new Vector2(520, 110), TextAlignmentOptions.Left));
+        kit.Title(finalPanel.transform, "Trophy", "* YOU GRADUATED ON TIME *", 24, RetroPalette.Yellow,
+            new Vector2(0, -80), new Vector2(880, 50), true);
+        RetroButton finalMenu = kit.MakeButton(finalPanel.transform, "MAIN MENU Button", "MAIN MENU",
+            new Vector2(-180, -200), new Vector2(320, 72), 22);
+        RetroButton finalAgain = kit.MakeButton(finalPanel.transform, "PLAY AGAIN Button", "PLAY AGAIN",
+            new Vector2(180, -200), new Vector2(320, 72), 22);
+        UnityEventTools.AddPersistentListener(Click(finalMenu), ui.MainMenu);
+        UnityEventTools.AddPersistentListener(Click(finalAgain), ui.Restart);
+        Focus(finalPanel, finalMenu);
+        Bind(ui, "finalPanel", final.gameObject);
+        final.gameObject.SetActive(false);
+
+        // Game over.
+        Image lose = Screen(root.transform, kit, "Game Over", "YOU WERE LATE!", RetroPalette.Red,
+            new Vector2(820, 540));
+        Bind(ui, "loseMessage", kit.Body(lose.transform, "Message", "", 42, RetroPalette.Cream, new Vector2(0, 120),
+            new Vector2(760, 100)));
+        Bind(ui, "loseStats", kit.Title(lose.transform, "Stats", "", 22, RetroPalette.Yellow, new Vector2(0, 0),
+            new Vector2(760, 50), true));
+        RetroButton retry = kit.MakeButton(lose.transform, "RETRY Button", "RETRY", new Vector2(-180, -170),
+            new Vector2(320, 72), 24);
+        RetroButton loseMenu = kit.MakeButton(lose.transform, "MAIN MENU Button", "MAIN MENU",
+            new Vector2(180, -170), new Vector2(320, 72), 22);
+        UnityEventTools.AddPersistentListener(Click(retry), ui.Restart);
+        UnityEventTools.AddPersistentListener(Click(loseMenu), ui.MainMenu);
+        Focus(lose, retry);
+        Bind(ui, "losePanel", lose.gameObject);
+
+        // Fade to black, on top of everything.
+        RectTransform fade = RetroUIKit.Stretch(RetroUIKit.Node("Screen Fade", root.transform));
+        Image black = fade.gameObject.AddComponent<Image>();
+        // Transparent in the editor so the Game view stays visible; the fader turns it black at runtime.
+        black.color = new Color(0f, 0f, 0f, 0f);
+        black.raycastTarget = false;
+        Bind(ui, "fader", fade.gameObject.AddComponent<RetroScreenFader>());
+
+        return root;
+    }
+
+    // A centred pop-up panel with a coloured header strip; starts hidden.
+    private static Image Screen(Transform parent, RetroUIKit kit, string name, string heading, Color headerColor,
+        Vector2 size)
+    {
+        Image panel = kit.Panel(parent, name, Vector2.zero, size, RetroPalette.Slate);
+        panel.raycastTarget = true;
+        panel.gameObject.AddComponent<RetroPanelPop>();
+        Image header = kit.Panel(panel.transform, "Header", new Vector2(0, size.y / 2f - 58), new Vector2(size.x - 70, 80),
+            headerColor, 6f);
+        kit.Title(header.transform, "Heading", heading, heading.Length > 16 ? 30 : 36, RetroPalette.Ink,
+            new Vector2(0, 2), new Vector2(size.x - 100, 80));
+        panel.gameObject.SetActive(false);
+        return panel;
+    }
+
+    // Long texts shrink to stay on one line instead of wrapping over the next row.
+    private static void FitOneLine(TextMeshProUGUI text, float minSize)
+    {
+        text.enableWordWrapping = false;
+        text.enableAutoSizing = true;
+        text.fontSizeMax = text.fontSize;
+        text.fontSizeMin = minSize;
+    }
+
+    private static void Focus(Image panel, RetroButton first) =>
+        panel.gameObject.AddComponent<RetroPanelFocus>().Configure(first.GetComponent<Selectable>());
+
+    private static void Anchor(RectTransform rect, Vector2 corner, Vector2 offset)
+    {
+        Vector2 size = rect.sizeDelta;
+        rect.anchorMin = rect.anchorMax = rect.pivot = corner;
+        rect.anchoredPosition = offset;
+        rect.sizeDelta = size;
+    }
+
+    private static void Icon(Transform parent, string name, string path, Vector2 position, Color color)
+    {
+        Image image = RetroUIKit.Place(RetroUIKit.Node(name, parent), Center, position, new Vector2(44, 44))
+            .gameObject.AddComponent<Image>();
+        image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        if (image.sprite == null)
+            Debug.LogWarning("Retro UI: missing icon " + path);
+        image.color = color;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+    }
+
+    private static Button.ButtonClickedEvent Click(RetroButton button) => button.GetComponent<Button>().onClick;
+
+    // Sets a private [SerializeField] by name; a typo fails loudly instead of silently leaving it empty.
+    private static void Bind(Object target, string field, Object value)
+    {
+        var serialized = new SerializedObject(target);
+        SerializedProperty property = serialized.FindProperty(field) ??
+            throw new ArgumentException($"{target.GetType().Name} has no field '{field}'");
+        property.objectReferenceValue = value;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void BindArray(Object target, string field, Object[] values)
+    {
+        var serialized = new SerializedObject(target);
+        SerializedProperty property = serialized.FindProperty(field) ??
+            throw new ArgumentException($"{target.GetType().Name} has no field '{field}'");
+        property.arraySize = values.Length;
+        for (int i = 0; i < values.Length; i++)
+            property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+}
