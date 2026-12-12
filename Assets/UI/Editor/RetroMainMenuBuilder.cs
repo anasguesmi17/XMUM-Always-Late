@@ -132,7 +132,7 @@ public static class RetroMainMenuBuilder
         BuildAlarmClock(root.transform, kit);
 
         // ----- Main button list -----
-        Image main = kit.Panel(root.transform, "Main Panel", new Vector2(0, -90), new Vector2(620, 520),
+        Image main = kit.Panel(root.transform, "Main Panel", new Vector2(0, -60), new Vector2(620, 520),
             RetroPalette.Slate);
         main.gameObject.AddComponent<RetroPanelPop>();
 
@@ -179,33 +179,60 @@ public static class RetroMainMenuBuilder
 
     private static void BuildBackground(Transform parent, RetroUIKit kit)
     {
+        RetroPixelArt art = RetroPixelArt.Load();
         RectTransform background = RetroUIKit.Stretch(RetroUIKit.Node("Background", parent));
 
-        Image sky = SceneryImage(background, "Sky", "Sky.png", Vector2.zero, Vector2.zero);
-        RetroUIKit.Stretch(sky.rectTransform);
+        // Sky and sunrise.
+        RawImage sky = background.gameObject.AddComponent<RawImage>();
+        sky.texture = art.Sky;
+        sky.raycastTarget = false;
 
-        SceneryImage(background, "Hills Far Left", "Hills.png", new Vector2(-1440, -117), new Vector2(1100, 365));
-        SceneryImage(background, "Hills Left", "Hills.png", new Vector2(-480, -117), new Vector2(1100, 365));
-        SceneryImage(background, "Hills Right", "Hills.png", new Vector2(480, -117), new Vector2(1100, 365));
-        SceneryImage(background, "Hills Far Right", "Hills.png", new Vector2(1440, -117), new Vector2(1100, 365));
-        SceneryImage(background, "LY5 Dormitory", "Dormitory.png", new Vector2(-640, -119), new Vector2(566, 362));
-        SceneryImage(background, "Exam Hall", "Exam Hall.png", new Vector2(650, -117), new Vector2(570, 366));
-        SceneryImage(background, "Tree Left", "Tree.png", new Vector2(-300, -164), new Vector2(170, 271));
-        SceneryImage(background, "Tree Right", "Tree.png", new Vector2(330, -164), new Vector2(170, 271));
-        SceneryImage(background, "Lamp", "Lamp.png", new Vector2(-860, -191), new Vector2(39, 217));
-        for (int i = -2; i <= 2; i++)
-            SceneryImage(background, "Road " + (i + 3), "Road.png", new Vector2(i * 640, -426), new Vector2(660, 229));
+        var random = new System.Random(8);
+        for (int i = 0; i < 12; i++)
+        {
+            Image star = Pixel(background, "Star " + (i + 1), art.Star, random.Next(-900, 900), -random.Next(4, 30), true);
+            star.gameObject.AddComponent<CanvasGroup>();
+            star.gameObject.AddComponent<RetroBlink>().Configure(0.5f + (float)random.NextDouble() * 1.5f,
+                0.2f + (float)random.NextDouble() * 0.6f);
+        }
 
-        // The late student sprinting along the road, with a monkey chasing him.
-        Image student = SceneryImage(background, "Running Student", "Student Walk A.png", new Vector2(-300, -400),
-            new Vector2(122, 147));
-        student.gameObject.AddComponent<RetroRunner>().Configure(
-            new[] { Load<Sprite>(Scenery + "Student Walk A.png"), Load<Sprite>(Scenery + "Student Walk B.png") },
-            0.14f, 300f, 0f);
-        Image monkey = SceneryImage(background, "Chasing Monkey", "Monkey.png", new Vector2(-560, -425),
-            new Vector2(112, 104));
-        monkey.gameObject.AddComponent<RetroRunner>().Configure(
-            new[] { Load<Sprite>(Scenery + "Monkey.png") }, 0.12f, 300f, 10f);
+        Pixel(background, "Sun", art.Sun, -560, 108);
+        for (int i = 0; i < 4; i++)
+        {
+            Image cloud = Pixel(background, "Cloud " + (i + 1), art.Clouds[i % art.Clouds.Length],
+                -800 + i * 560, -2 - i % 2 * 4, true);
+            cloud.gameObject.AddComponent<RetroRunner>().Configure(new[] { cloud.sprite }, 1f, -24f - i * 6f, 300f,
+                0f, 1f, RetroPixelArt.Scale);
+        }
+
+        for (int i = 0; i < 3; i++)
+        {
+            Image bird = Pixel(background, "Bird " + (i + 1), art.Bird[0], 300 + i * 90, 150 + i % 2 * 8);
+            bird.gameObject.AddComponent<RetroRunner>().Configure(art.Bird, 0.18f + i * 0.03f, -110f - i * 10f,
+                400f, 0f, 1f, RetroPixelArt.Scale);
+        }
+
+        // Parallax layers: the further away, the slower they scroll.
+        Strip(background, "Mountains", art.Mountains, 80, 64, 4f);
+        Strip(background, "Campus Skyline", art.Skyline, 52, 96, 10f);
+        Strip(background, "Trees", art.Trees, 52, 44, 24f);
+        Strip(background, "Road", art.Road, 0, 52, 60f);
+
+        // Traffic and wildlife on the road (back lane first so the front lane draws on top).
+        Image scooter = Pixel(background, "Scooter", art.Scooter[0], 1200, 26);
+        scooter.gameObject.AddComponent<RetroRunner>().Configure(art.Scooter, 0.1f, -650f, 900f, 0f, 1f,
+            RetroPixelArt.Scale);
+        Image lizard = Pixel(background, "Lizard", art.Lizard[0], 700, 20);
+        lizard.gameObject.AddComponent<RetroRunner>().Configure(art.Lizard, 0.25f, -300f, 400f, 0f, 1f,
+            RetroPixelArt.Scale);
+
+        // The late student running for class, a monkey hot on his heels.
+        Image monkey = Pixel(background, "Chasing Monkey", art.MonkeyRun[0], -200, 12);
+        monkey.gameObject.AddComponent<RetroRunner>().Configure(art.MonkeyRun, 0.11f, 0f, 0f, 50f, 2.3f,
+            RetroPixelArt.Scale);
+        Image student = Pixel(background, "Running Student", art.StudentRun[0], 40, 12);
+        student.gameObject.AddComponent<RetroRunner>().Configure(art.StudentRun, 0.1f, 0f, 0f, 30f, 3.1f,
+            RetroPixelArt.Scale);
 
         // Dark strip along the bottom with the controls hint.
         RectTransform strip = RetroUIKit.Node("Hint Strip", background);
@@ -224,20 +251,55 @@ public static class RetroMainMenuBuilder
         RetroUIKit.Place(version.rectTransform, new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(320, 56));
     }
 
+    // A full-width repeating strip sitting `bottom` art pixels above the bottom of the screen.
+    private static RawImage Strip(Transform parent, string name, Texture2D texture, float bottom, float height,
+        float speed)
+    {
+        RectTransform rect = RetroUIKit.Node(name, parent);
+        rect.anchorMin = new Vector2(0, 0);
+        rect.anchorMax = new Vector2(1, 0);
+        rect.pivot = new Vector2(0.5f, 0);
+        rect.anchoredPosition = new Vector2(0, bottom * RetroPixelArt.Scale);
+        rect.sizeDelta = new Vector2(0, height * RetroPixelArt.Scale);
+        RawImage image = rect.gameObject.AddComponent<RawImage>();
+        image.texture = texture;
+        image.raycastTarget = false;
+        rect.gameObject.AddComponent<RetroScroller>().Configure(speed, RetroPixelArt.Scale);
+        return image;
+    }
+
+    // A pixel sprite at its true pixel size, feet `bottom` art pixels above the bottom of the screen.
+    // With fromTop, `bottom` is instead measured down from the top edge (negative = below the top).
+    private static Image Pixel(Transform parent, string name, Sprite sprite, float x, float bottom,
+        bool fromTop = false)
+    {
+        Vector2 size = sprite.rect.size * RetroPixelArt.Scale;
+        RectTransform rect = RetroUIKit.Node(name, parent);
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, fromTop ? 1 : 0);
+        rect.pivot = new Vector2(0.5f, fromTop ? 1 : 0);
+        rect.anchoredPosition = new Vector2(x, bottom * RetroPixelArt.Scale);
+        rect.sizeDelta = size;
+        Image image = rect.gameObject.AddComponent<Image>();
+        image.sprite = sprite;
+        image.raycastTarget = false;
+        return image;
+    }
     private static void BuildTitle(Transform parent, RetroUIKit kit)
     {
         RectTransform title = RetroUIKit.Place(RetroUIKit.Node("Title", parent), Center, new Vector2(0, 330),
             new Vector2(1500, 240));
-        title.gameObject.AddComponent<RetroBob>().Configure(8f, 1.6f);
-        kit.Title(title, "XMUM", "XMUM:", 52, RetroPalette.Yellow, new Vector2(0, 62), new Vector2(1500, 70), true);
-        kit.Title(title, "Always Late", "ALWAYS LATE!", 100, RetroPalette.Orange, new Vector2(0, -30),
+                kit.Title(title, "XMUM", "XMUM:", 52, RetroPalette.Yellow, new Vector2(0, 62), new Vector2(1500, 70), true);
+        TextMeshProUGUI late = kit.Title(title, "Always Late", "ALWAYS LATE!", 100, RetroPalette.Orange, new Vector2(0, -30),
             new Vector2(1500, 130), true);
+        late.gameObject.AddComponent<RetroTextWave>().Configure(16f, 5f, 0.45f, 4f);
     }
 
     private static void BuildAlarmClock(Transform parent, RetroUIKit kit)
     {
         Image badge = kit.Panel(parent, "Alarm Clock", Vector2.zero, new Vector2(330, 120), RetroPalette.Ink, 8f);
-        RetroUIKit.Place(badge.rectTransform, new Vector2(1, 1), new Vector2(-40, -36), new Vector2(330, 120));
+        RetroUIKit.Place(badge.rectTransform, new Vector2(1, 1), new Vector2(-205, -96), new Vector2(330, 120));
+        badge.rectTransform.pivot = Center;
+        badge.gameObject.AddComponent<RetroShake>().Configure(6f, 0.6f, 2.4f);
 
         Image icon = RetroUIKit.Place(RetroUIKit.Node("Clock Icon", badge.transform), Center, new Vector2(-112, 8),
             new Vector2(56, 56)).gameObject.AddComponent<Image>();

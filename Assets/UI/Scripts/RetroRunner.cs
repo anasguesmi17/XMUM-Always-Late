@@ -1,52 +1,64 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Moves a sprite across the screen and wraps around, flipping between animation frames.
-// Used on the main menu for the late student running with a monkey chasing him.
+// Animates a pixel-art character: flips through its frames, and can either travel across the
+// screen (wrapping round at the edges) or run on the spot while swaying back and forth.
 [RequireComponent(typeof(Image))]
 public sealed class RetroRunner : MonoBehaviour
 {
     [SerializeField] private Sprite[] frames = new Sprite[0];
-    [SerializeField, Min(0.02f)] private float frameSeconds = 0.14f;
-    [SerializeField] private float speed = 300f;
-    [SerializeField] private float margin = 200f;
-    [SerializeField] private float hopHeight;
+    [SerializeField, Min(0.02f)] private float frameSeconds = 0.12f;
+    [SerializeField] private float speed;               // canvas units per second, negative = leftwards
+    [SerializeField] private float margin = 200f;       // how far off-screen before wrapping round
+    [SerializeField] private float swayDistance;        // running on the spot: drift back and forth
+    [SerializeField, Min(0.1f)] private float swaySeconds = 3f;
+    [SerializeField] private float snap = 5f;           // keep positions on the pixel grid
 
     private Image image;
     private RectTransform rect;
-    private float baseY;
+    private Vector2 start;
     private float clock;
 
-    public void Configure(Sprite[] animationFrames, float frameTime, float unitsPerSecond, float hop)
+    public void Configure(Sprite[] animationFrames, float frameTime, float unitsPerSecond, float wrapMargin,
+        float sway, float swayTime, float pixelSnap)
     {
         frames = animationFrames;
         frameSeconds = frameTime;
         speed = unitsPerSecond;
-        hopHeight = hop;
+        margin = wrapMargin;
+        swayDistance = sway;
+        swaySeconds = swayTime;
+        snap = pixelSnap;
     }
 
     private void Awake()
     {
         image = GetComponent<Image>();
         rect = (RectTransform)transform;
-        baseY = rect.anchoredPosition.y;
+        start = rect.anchoredPosition;
     }
 
     private void Update()
     {
         float delta = Time.unscaledDeltaTime;
         clock += delta;
-        int frame = Mathf.FloorToInt(clock / frameSeconds);
 
         if (frames.Length > 0)
-            image.sprite = frames[frame % frames.Length];
+            image.sprite = frames[Mathf.FloorToInt(clock / frameSeconds) % frames.Length];
 
-        float halfWidth = ((RectTransform)rect.parent).rect.width / 2f + margin;
-        float x = rect.anchoredPosition.x + speed * delta;
-        if (x > halfWidth)
-            x -= halfWidth * 2f;
+        float x;
+        if (Mathf.Approximately(speed, 0f))
+        {
+            x = start.x + Mathf.Sin(clock * Mathf.PI * 2f / swaySeconds) * swayDistance;
+        }
+        else
+        {
+            float halfWidth = ((RectTransform)rect.parent).rect.width / 2f + margin;
+            x = Mathf.Repeat(start.x + speed * clock + halfWidth, halfWidth * 2f) - halfWidth;
+        }
 
-        float y = baseY + (hopHeight > 0f && frame % 2 == 0 ? hopHeight : 0f);
-        rect.anchoredPosition = new Vector2(x, y);
+        if (snap > 0f)
+            x = Mathf.Round(x / snap) * snap;
+        rect.anchoredPosition = new Vector2(x, start.y);
     }
 }
