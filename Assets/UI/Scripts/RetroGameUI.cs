@@ -1,0 +1,481 @@
+using System;
+using System.Collections;
+using System.Text;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+// The in-level retro interface: HUD (timer, energy, objective, route progress), pop-up messages,
+// the "collapsed" warning, the pause menu, the results screens and the scene fades.
+// It only reads the game's state from GameManager / PlayerEnergy and calls GameManager's own
+// methods for the buttons, so the gameplay code does not need to know this UI exists.
+public sealed class RetroGameUI : MonoBehaviour
+{
+    [Header("HUD")]
+    [SerializeField] private GameObject hud;
+    [SerializeField] private TMP_Text timerText;
+    [SerializeField] private GameObject energyRow;
+    [SerializeField] private Image[] energyCells = Array.Empty<Image>();
+    [SerializeField] private TMP_Text energyLabel;
+    [SerializeField] private TMP_Text levelText;
+    [SerializeField] private TMP_Text objectiveText;
+    [SerializeField] private TMP_Text statusText;
+    [SerializeField] private GameObject progressGroup;
+    [SerializeField] private RectTransform progressFill;
+    [SerializeField] private TMP_Text progressText;
+    [SerializeField] private TMP_Text controlsText;
+    [SerializeField] private GameObject pauseButton;
+    [SerializeField] private GameObject collapsedOverlay;
+    [SerializeField] private RetroToast toast;
+
+    [Header("Screens")]
+    [SerializeField] private GameObject dimmer;
+    [SerializeField] private GameObject pausePanel;
+    [SerializeField] private GameObject winPanel;
+    [SerializeField] private TMP_Text winStats;
+    [SerializeField] private TMP_Text winGrade;
+    [SerializeField] private GameObject nextButton;
+    [SerializeField] private GameObject finalPanel;
+    [SerializeField] private TMP_Text finalStats;
+    [SerializeField] private GameObject losePanel;
+    [SerializeField] private TMP_Text loseMessage;
+    [SerializeField] private TMP_Text loseStats;
+    [SerializeField] private RetroScreenFader fader;
+
+    private static readonly Color EmptyCell = RetroPalette.Hex(0x2A2A44);
+
+    private GameManager manager;
+    private PlayerEnergy energy;
+    private PrototypeRoad road;
+    private TestPlayerMovement movement;
+    private int level;
+    private bool stateShown;
+    private GameManager.GameState shownState;
+    private bool warnedHurry;
+    private bool wasRaining;
+    private PlayerEnergy.Condition lastCondition;
+    private bool collapsedWhenLost;
+    private bool transitioning;
+    private bool musicHurried;
+    private Vector2 timerRest;
+
+    // ---------- Setup ----------
+
+    private void Start()
+    {
+        manager = GameManager.Instance;
+        if (fader != null)
+            fader.FadeIn();
+
+        if (manager == null)
+        {
+            // No gameplay in this scene (e.g. a UI test scene): show nothing.
+            hud.SetActive(false);
+            return;
+        }
+
+        energy = FindObjectOfType<PlayerEnergy>();
+        movement = energy != null ? energy.GetComponent<TestPlayerMovement>() : FindObjectOfType<TestPlayerMovement>();
+        road = FindObjectOfType<PrototypeRoad>();
+        level = LevelNumber(gameObject.scene.name);
+        timerRest = timerText.rectTransform.anchoredPosition;
+        if (energy != null)
+            lastCondition = energy.CurrentCondition;
+
+        levelText.text = level > 0 ? $"LEVEL {level} - {LevelName(level)}" : "PRACTICE RUN";
+        controlsText.text = level == 3 || level == 0
+            ? "WASD / ARROWS: MOVE     E: SCOOTER     SPACE: BREATHE     ESC: PAUSE"
+            : "WASD / ARROWS: MOVE     SPACE: BREATHE     ESC: PAUSE";
+        energyRow.SetActive(energy != null);
+        progressGroup.SetActive(road != null && movement != null && energy != null);
+
+        manager.ProgressChanged += OnProgress;
+        ShowLevelTips();
+        Refresh();
+    }
+
+    private void OnDestroy()
+    {
+        if (manager != null)
+            manager.ProgressChanged -= OnProgress;
+    }
+
+    private void ShowLevelTips()
+    {
+        switch (level)
+        {
+            case 1:
+                Info("RUN WITH WASD OR THE ARROW KEYS");
+                Info("RUNNING USES ENERGY - STAND STILL TO RECOVER");
+                Info("REACH EVERY CHECKPOINT BEFORE 00:00!");
+                break;
+            case 2:
+                Info("LEVEL 2: WATCH THE SKY...");
+                Info("WHEN IT RAINS, HIDE IN A SHELTER");
+                break;
+            case 3:
+                Info("FINAL EXAM! DON'T BE LATE!");
+                Info("TIP: GRAB THE SCOOTER AT D5 TO GO FASTER");
+                break;
+        }
+    }
+
+    // ---------- Every frame ----------
+
+    private void Update()
+    {
+        if (manager == null)
+            return;
+
+        GameManager.GameState state = manager.CurrentState;
+        if (!stateShown || state != shownState)
+        {
+            stateShown = true;
+            shownState = state;
+            ShowState(state);
+        }
+
+        if (state == GameManager.GameState.Playing)
+            ReleasePauseButton();
+
+        if (state == GameManager.GameState.Playing || state == GameManager.GameState.Paused)
+            Refresh();
+    }
+
+    // While playing, no button may keep the keyboard focus, otherwise Space (breathe) or Enter
+    // would "click" the PAUSE button. Mouse clicks on it still work.
+    private void ReleasePauseButton()
+    {
+        EventSystem events = EventSystem.current;
+        if (events != null && events.currentSelectedGameObject != null)
+            events.SetSelectedGameObject(null);
+    }
+
+    private void Refresh()
+    {
+        bool playing = manager.CurrentState == GameManager.GameState.Playing;
+        UpdateTimer(playing);
+        UpdateEnergy(playing);
+        UpdateObjective();
+        UpdateProgress();
+    }
+
+    private void UpdateTimer(bool playing)
+    {
+        CountdownTimer timer = manager.Timer;
+        if (timer == null)
+            return;
+
+        float remaining = timer.RemainingTime;
+        SetText(timerText, timer.GetFormattedTime());
+
+        bool critical = remaining <= 15f;
+        timerText.color = critical ? RetroPalette.Red : remaining <= 30f ? RetroPalette.Yellow : RetroPalette.Cream;
+
+        // Under 15 seconds the timer blinks and shakes.
+        float t = Time.unscaledTime;
+        timerText.alpha = critical && playing && Mathf.Repeat(t, 0.5f) > 0.35f ? 0.35f : 1f;
+        float shake = critical && playing ? (Mathf.FloorToInt(t * 20f) % 2 == 0 ? 3f : -3f) : 0f;
+        timerText.rectTransform.anchoredPosition = timerRest + new Vector2(shake, 0f);
+
+        // The music speeds up in the last 15 seconds.
+        bool hurry = critical && playing;
+        if (hurry != musicHurried)
+        {
+            musicHurried = hurry;
+            RetroAudio.SetMusicTempo(hurry ? 1.15f : 1f);
+        }
+
+        if (playing && !warnedHurry && remaining <= 30f)
+        {
+            warnedHurry = true;
+            Warn("HURRY UP! 30 SECONDS LEFT!", true);
+        }
+    }
+
+    private void UpdateEnergy(bool playing)
+    {
+        if (energy == null)
+        {
+            collapsedOverlay.SetActive(false);
+            return;
+        }
+
+        float fraction = Mathf.Clamp01(energy.Fraction);
+        int filled = Mathf.CeilToInt(fraction * energyCells.Length);
+        Color fill = fraction > 0.6f ? RetroPalette.Green
+            : fraction > 0.3f ? RetroPalette.Yellow
+            : fraction > 0.15f ? RetroPalette.Orange
+            : RetroPalette.Red;
+        for (int i = 0; i < energyCells.Length; i++)
+            energyCells[i].color = i < filled ? fill : EmptyCell;
+
+        PlayerEnergy.Condition condition = energy.CurrentCondition;
+        string label = condition == PlayerEnergy.Condition.Collapsed ? "OUT!"
+            : condition == PlayerEnergy.Condition.Dizzy ? "DIZZY"
+            : fraction <= 0.6f ? "TIRED" : "OK";
+        SetText(energyLabel, label);
+        energyLabel.color = condition == PlayerEnergy.Condition.Normal ? RetroPalette.Cream : RetroPalette.Red;
+
+        if (playing && condition != lastCondition && condition == PlayerEnergy.Condition.Dizzy)
+            Warn("YOU FEEL DIZZY... SLOW DOWN!", false);
+        if (playing && condition != lastCondition && condition == PlayerEnergy.Condition.Collapsed)
+            RetroAudio.Play(RetroAudio.Collapse);
+        lastCondition = condition;
+
+        collapsedOverlay.SetActive(playing && condition == PlayerEnergy.Condition.Collapsed);
+
+        if (playing)
+        {
+            if (energy.IsRaining && !wasRaining)
+                Warn("RAIN! FIND A SHELTER!", false);
+            wasRaining = energy.IsRaining;
+        }
+    }
+
+    // Same route hints as the prototype HUD, so no gameplay information is lost.
+    private void UpdateObjective()
+    {
+        LevelSettings.Objective objective = manager.CurrentObjective;
+        bool scooterLevel = level == 0 || level == 3;
+        bool hasPlayer = energy != null && movement != null && road != null;
+        bool atJunction = scooterLevel && hasPlayer && road.AtJunction(energy.transform.position.x) &&
+                          movement.Segment == PrototypeRoad.Segment.Approach && !manager.HasScooter;
+        bool atParking = hasPlayer && movement.Segment == PrototypeRoad.Segment.Parking;
+
+        string goal = atParking && manager.HasScooter
+            ? "Return left to the junction, then ride uphill"
+            : objective != null ? objective.description : "Route complete";
+
+        string status;
+        if (scooterLevel)
+            status = atJunction
+                ? movement.ParkingRequested ? "D5 selected | Go right to the scooter" : "Right: LY3 | E or Down: select D5"
+                : manager.HasScooter ? "Riding scooter" : "On foot | D5 scooter optional";
+        else if (level == 2)
+            status = energy == null ? "" : energy.IsSheltered ? "Sheltered - recovering energy"
+                : energy.IsRaining ? "Rain! Find shelter to recover faster" : "";
+        else
+            status = "Reach the checkpoints in order";
+
+        SetText(objectiveText, Retro(goal));
+        SetText(statusText, Retro(status));
+    }
+
+    private void UpdateProgress()
+    {
+        if (!progressGroup.activeSelf)
+            return;
+
+        float fraction = manager.CurrentState == GameManager.GameState.Won ? 1f : RouteProgress();
+        progressFill.anchorMax = new Vector2(fraction, 1f);
+        SetText(progressText, $"ROUTE {Mathf.FloorToInt(fraction * 100f)}%");
+    }
+
+    private float RouteProgress() =>
+        road != null && movement != null && energy != null
+            ? road.Progress(movement.Segment, energy.transform.position.x)
+            : 0f;
+
+    // ---------- Pop-ups ----------
+
+    private void OnProgress()
+    {
+        string message = Retro(manager.Feedback);
+        if (message.Contains("REQUIRED"))
+            toast.Show(message, RetroPalette.Red, RetroPalette.Cream, true);
+        else if (message.StartsWith("COMPLETED"))
+        {
+            RetroAudio.Play(RetroAudio.Coin);
+            toast.Show("CHECKPOINT! " + message.Substring("COMPLETED".Length).Trim(' ', '-'), RetroPalette.Green,
+                RetroPalette.Ink, true);
+        }
+        else if (message.Contains("COLLECTED"))
+        {
+            RetroAudio.Play(RetroAudio.Coin);
+            toast.Show(message + "!", RetroPalette.Green, RetroPalette.Ink, true);
+        }
+        else
+            Info(message);
+    }
+
+    private void Info(string message) => toast.Show(message, RetroPalette.Cream, RetroPalette.Ink);
+
+    private void Warn(string message, bool danger)
+    {
+        if (danger)
+            RetroAudio.Play(RetroAudio.Warning);
+        toast.Show(message, danger ? RetroPalette.Red : RetroPalette.Yellow,
+            danger ? RetroPalette.Cream : RetroPalette.Ink, danger);
+    }
+
+    // ---------- Screens ----------
+
+    private void ShowState(GameManager.GameState state)
+    {
+        bool paused = state == GameManager.GameState.Paused;
+        bool won = state == GameManager.GameState.Won;
+        bool lost = state == GameManager.GameState.Lost;
+        bool finished = won && manager.IsGameCompleted;
+
+        if (lost && energy != null)
+            collapsedWhenLost = energy.CurrentCondition == PlayerEnergy.Condition.Collapsed;
+
+        pauseButton.SetActive(state == GameManager.GameState.Playing);
+        dimmer.SetActive(paused || won || lost);
+        pausePanel.SetActive(paused);
+        winPanel.SetActive(won && !finished);
+        finalPanel.SetActive(finished);
+        losePanel.SetActive(lost);
+        if (paused || won || lost)
+        {
+            toast.Clear();
+            collapsedOverlay.SetActive(false);
+        }
+
+        if (won || lost)
+            Refresh(); // final time, energy and 100% route, without blinking
+
+        PlayStateSound(state, finished);
+
+        if (won)
+            FillWinScreen(finished);
+        if (lost)
+            FillLoseScreen();
+    }
+
+    private void PlayStateSound(GameManager.GameState state, bool finished)
+    {
+        switch (state)
+        {
+            case GameManager.GameState.Paused:
+                RetroAudio.Play(RetroAudio.Pause);
+                RetroAudio.DuckMusic(true);
+                break;
+            case GameManager.GameState.Playing:
+                RetroAudio.DuckMusic(false);
+                break;
+            case GameManager.GameState.Won:
+                RetroAudio.StopMusic();
+                RetroAudio.Play(finished ? RetroAudio.Victory : RetroAudio.Win);
+                break;
+            case GameManager.GameState.Lost:
+                RetroAudio.StopMusic();
+                RetroAudio.Play(RetroAudio.Lose);
+                break;
+        }
+    }
+
+    private void FillWinScreen(bool finished)
+    {
+        CountdownTimer timer = manager.Timer;
+        float left = timer != null ? timer.RemainingTime : 0f;
+        float total = manager.Settings != null ? manager.Settings.duration : 180f;
+        string stats = $"TIME LEFT   {(timer != null ? timer.GetFormattedTime() : "--:--")}\n" +
+                       $"ENERGY      {EnergyPercent()}";
+
+        if (finished)
+        {
+            finalStats.text = stats;
+            return;
+        }
+
+        winStats.text = stats;
+        winGrade.text = "GRADE: " + Grade(left / Mathf.Max(1f, total));
+        nextButton.SetActive(manager.CanAdvance);
+    }
+
+    private void FillLoseScreen()
+    {
+        loseMessage.text = collapsedWhenLost
+            ? "YOU PASSED OUT ON THE WAY.\nTHE LECTURE STARTED WITHOUT YOU!"
+            : "THE DOORS ARE CLOSED.\nTHE LECTURE STARTED WITHOUT YOU!";
+        loseStats.text = progressGroup.activeSelf
+            ? $"YOU MADE IT {Mathf.FloorToInt(RouteProgress() * 100f)}% OF THE WAY"
+            : "SO CLOSE... TRY AGAIN!";
+    }
+
+    private string EnergyPercent() =>
+        energy != null ? Mathf.RoundToInt(Mathf.Clamp01(energy.Fraction) * 100f) + "%" : "--";
+
+    private static string Grade(float timeLeftFraction) =>
+        timeLeftFraction >= 0.5f ? "A+" :
+        timeLeftFraction >= 0.35f ? "A" :
+        timeLeftFraction >= 0.2f ? "B" :
+        timeLeftFraction >= 0.1f ? "C" : "D - JUST IN TIME!";
+
+    // ---------- Buttons ----------
+
+    public void Pause()
+    {
+        if (manager != null && !transitioning)
+            manager.PauseGame();
+    }
+
+    public void Resume()
+    {
+        if (manager != null && !transitioning)
+            manager.ResumeGame();
+    }
+
+    public void Restart() => FadeThen(() => manager.RestartLevel());
+    public void NextLevel() => FadeThen(() => manager.NextLevel());
+    public void MainMenu() => FadeThen(() => manager.ReturnToMainMenu());
+
+    private void FadeThen(Action action)
+    {
+        if (manager == null || transitioning)
+            return;
+        StartCoroutine(FadeThenRoutine(action));
+    }
+
+    private IEnumerator FadeThenRoutine(Action action)
+    {
+        transitioning = true;
+        RetroAudio.Play(RetroAudio.Whoosh);
+        if (fader != null)
+            yield return fader.FadeOut();
+
+        action();
+
+        // If the new scene did not load (e.g. missing from Build Settings), come back.
+        yield return new WaitForSecondsRealtime(1.5f);
+        transitioning = false;
+        if (fader != null)
+            fader.FadeIn();
+    }
+
+    // ---------- Helpers ----------
+
+    private static void SetText(TMP_Text text, string value)
+    {
+        if (text.text != value)
+            text.text = value;
+    }
+
+    // Upper-case and keep to the characters the pixel fonts contain.
+    private static string Retro(string value)
+    {
+        if (string.IsNullOrEmpty(value))
+            return "";
+
+        var builder = new StringBuilder(value.Length);
+        foreach (char c in value.ToUpperInvariant())
+            builder.Append(c >= ' ' && c <= '~' ? c : c == '\n' ? '\n' : '-');
+        return builder.ToString();
+    }
+
+    private static int LevelNumber(string sceneName)
+    {
+        for (int i = sceneName.Length - 1; i >= 0; i--)
+            if (char.IsDigit(sceneName[i]))
+                return sceneName[i] - '0';
+        return 0;
+    }
+
+    private static string LevelName(int number) =>
+        number == 1 ? "THE MORNING LECTURE" :
+        number == 2 ? "THE RAINY RUSH" :
+        number == 3 ? "THE FINAL EXAM" : "";
+}
