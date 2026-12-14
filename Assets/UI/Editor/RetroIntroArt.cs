@@ -43,6 +43,7 @@ public sealed partial class RetroPixelArt
         art.StudentAsleep = Character("Intro Student Asleep", SleepingHead, 0);
         art.StudentAwake = Character("Intro Student Awake", Join(StudentHead, PajamaTorso), 0);
         art.AlarmClock = SaveSprite("Intro Alarm Clock", DrawAlarmClock());
+        LoadIntroProps(art);
         UnityEditor.AssetDatabase.SaveAssets();
         return art;
     }
@@ -71,23 +72,8 @@ public sealed partial class RetroPixelArt
         // Window with the 7:57 sunrise outside.
         FillRect(p, 138, 62, 198, 118, Ink);
         FillRect(p, 139, 63, 197, 117, wood);
-        Color[] sky =
-        {
-            RetroPalette.Hex(0xFFC46B), RetroPalette.Hex(0xF08A5D), RetroPalette.Hex(0xC24F6E),
-            RetroPalette.Hex(0x7A3B7E), RetroPalette.Hex(0x4A2A6E)
-        };
-        for (int x = 142; x <= 194; x++)
-        for (int y = 66; y <= 114; y++)
-            p[x, y] = sky[Mathf.Clamp((y - 66) / 10, 0, sky.Length - 1)];
-        for (int x = 142; x <= 194; x++)
-        for (int y = 66; y <= 114; y++)
-        {
-            float dx = x - 168, dy = y - 66;
-            if (dx * dx + dy * dy <= 13 * 13 && (y - 66) % 4 != 3)
-                p[x, y] = RetroPalette.Yellow;                                             // rising sun
-        }
-        FillRect(p, 142, 66, 150, 70, RetroPalette.Hex(0x3E2A5E));                             // far rooftops
-        FillRect(p, 176, 66, 194, 74, RetroPalette.Hex(0x3E2A5E));
+        // The glass is left see-through: the animated sky, sun, clouds and birds sit behind it.
+        FillRect(p, WindowX0, WindowY0, WindowX1, WindowY1, Clear);
         FillRect(p, 167, 63, 169, 117, wood);                                                  // window bars
         FillRect(p, 139, 89, 197, 91, wood);
 
@@ -128,6 +114,8 @@ public sealed partial class RetroPixelArt
         FillRect(p, 95, 31, 119, 46, wood);
         FillRect(p, 95, 38, 119, 39, plankDark);
         FillRect(p, 105, 42, 109, 43, RetroPalette.Yellow);                                    // drawer knob
+
+        DrawRoomDetails(p);
         return p;
     }
 

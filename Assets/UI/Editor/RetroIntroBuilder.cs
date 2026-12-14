@@ -108,17 +108,49 @@ public static class RetroIntroBuilder
         fitter.aspectRatio = 16f / 9f;
 
         RectTransform shake = RetroUIKit.Stretch(RetroUIKit.Node("Shake", room));
+
+        // The view through the window sits behind the room picture (the glass is see-through).
+        BuildWindowView(shake, art);
+
         RawImage walls = RetroUIKit.Stretch(RetroUIKit.Node("Room", shake)).gameObject.AddComponent<RawImage>();
         walls.texture = art.Bedroom;
         walls.raycastTarget = false;
 
+        // Fairy lights twinkling along the top of the wall.
+        Color[] lights = { RetroPalette.Yellow, RetroPalette.Red, RetroPalette.Green, RetroPalette.Hex(0x3FA7D6), RetroPalette.Orange };
+        int bulbIndex = 0;
+        foreach (Vector2Int bulb in RetroPixelArt.BulbPositions())
+        {
+            Image light = Art(shake, "Bulb " + (bulbIndex + 1), art.Bulb, bulb.x, bulb.y);
+            light.gameObject.AddComponent<RetroColorCycle>().Configure(lights, 0.45f, bulbIndex++);
+        }
+
+        // Ceiling fan, laptop code, mug steam.
+        Animate(Art(shake, "Ceiling Fan", art.Fan[0], 66, 119), art.Fan, 0.07f);
+        Animate(Art(shake, "Laptop Screen", art.LaptopCode[0], 215, 58), art.LaptopCode, 0.35f);
+        Animate(Art(shake, "Mug Steam", art.Steam[0], 206, 63), art.Steam, 0.25f);
+
+        // The cat sleeping under the desk; it wakes up with the alarm.
+        GameObject catAsleep = Art(shake, "Cat Asleep", art.CatAsleep[0], 214, 3).gameObject;
+        Animate(catAsleep.GetComponent<Image>(), art.CatAsleep, 0.8f);
+        GameObject catAwake = Art(shake, "Cat Awake", art.CatAwake, 218, 3).gameObject;
+
         GameObject awake = Art(shake, "Student Awake", art.StudentAwake, 18, 44).gameObject;
         Art(shake, "Bed", art.Bed, 6, 24);
-        GameObject asleep = Art(shake, "Student Asleep", art.StudentAsleep, 16, 40).gameObject;
+        Image asleepImage = Art(shake, "Student Asleep", art.StudentAsleep, 16, 40);
+        asleepImage.gameObject.AddComponent<RetroBob>().Configure(S, 1.8f);   // breathing
+        GameObject asleep = asleepImage.gameObject;
 
         Image clock = Art(shake, "Alarm Clock", art.AlarmClock, 96, 47);
         clock.rectTransform.pivot = new Vector2(0.5f, 0f);
         clock.rectTransform.anchoredPosition += new Vector2(clock.rectTransform.sizeDelta.x / 2f, 0f);
+
+        // Morning light through the window.
+        Image beam = Art(shake, "Sunbeam", art.Sunbeam, WindowBeamX, 0);
+
+        // The student running out of the room at the end (hidden until then).
+        Image runner = Art(shake, "Student Running", art.StudentRun[0], 24, 4);
+        runner.gameObject.SetActive(false);
 
         Image dark = RetroUIKit.Stretch(RetroUIKit.Node("Darkness", shake)).gameObject.AddComponent<Image>();
         dark.color = RetroPalette.Hex(0x0B0B22);
@@ -148,17 +180,18 @@ public static class RetroIntroBuilder
 
 
         // Story text box along the bottom.
-        Image box = kit.Panel(root.transform, "Caption Box", Vector2.zero, new Vector2(1500, 210), RetroPalette.Slate, 10f);
+        // Narrower than the screen so the cat, clothes and backpack on the floor stay visible.
+        Image box = kit.Panel(root.transform, "Caption Box", Vector2.zero, new Vector2(1120, 200), RetroPalette.Slate, 10f);
         box.rectTransform.anchorMin = box.rectTransform.anchorMax = box.rectTransform.pivot = new Vector2(0.5f, 0f);
-        box.rectTransform.anchoredPosition = new Vector2(0, 40);
-        TextMeshProUGUI caption = kit.Title(box.transform, "Caption", "", 30, RetroPalette.Cream, new Vector2(0, 18),
-            new Vector2(1400, 150));
+        box.rectTransform.anchoredPosition = new Vector2(0, 30);
+        TextMeshProUGUI caption = kit.Title(box.transform, "Caption", "", 26, RetroPalette.Cream, new Vector2(0, 18),
+            new Vector2(1040, 140));
         caption.lineSpacing = 30f;
-        TextMeshProUGUI prompt = kit.Body(box.transform, "Prompt", "PRESS ENTER TO RUN!  >", 38, RetroPalette.Yellow,
-            new Vector2(380, -72), new Vector2(620, 44), TextAlignmentOptions.Right);
+        TextMeshProUGUI prompt = kit.Body(box.transform, "Prompt", "PRESS ENTER TO RUN!  >", 36, RetroPalette.Yellow,
+            new Vector2(270, -70), new Vector2(520, 44), TextAlignmentOptions.Right);
         prompt.gameObject.AddComponent<RetroBlink>().Configure(0.5f, 0.3f);
-        kit.Body(box.transform, "Hint", "ENTER / CLICK: NEXT", 30, RetroPalette.Hex(0x8A8AA8), new Vector2(-470, -76),
-            new Vector2(420, 40), TextAlignmentOptions.Left);
+        kit.Body(box.transform, "Hint", "ENTER / CLICK: NEXT", 28, RetroPalette.Hex(0x8A8AA8), new Vector2(-330, -72),
+            new Vector2(400, 40), TextAlignmentOptions.Left);
 
         TextMeshProUGUI skip = kit.Body(root.transform, "Skip Hint", "ESC: SKIP", 34, RetroPalette.Cream, Vector2.zero,
             new Vector2(260, 50), TextAlignmentOptions.Right, true);
@@ -175,6 +208,11 @@ public static class RetroIntroBuilder
         Bind(intro, "shakeRoot", shake);
         Bind(intro, "darkness", darkness);
         Bind(intro, "asleep", asleep);
+        Bind(intro, "catAsleep", catAsleep);
+        Bind(intro, "catAwake", catAwake);
+        Bind(intro, "runner", runner);
+        BindArray(intro, "runFrames", art.StudentRun);
+        Bind(intro, "sunbeam", beam.gameObject);
         Bind(intro, "awake", awake);
         Bind(intro, "snore", snore.gameObject);
         Bind(intro, "ring", ring.gameObject);
@@ -185,6 +223,60 @@ public static class RetroIntroBuilder
         Bind(intro, "caption", caption);
         Bind(intro, "prompt", prompt.gameObject);
         return root;
+    }
+
+    // The sunbeam texture starts 47 art pixels right of its own left edge, under the window.
+    private const int WindowBeamX = RetroPixelArt.WindowX0 - 47;
+
+    // Sky, rising sun, rooftops, drifting clouds and birds, clipped to the window glass.
+    private static void BuildWindowView(Transform parent, RetroPixelArt art)
+    {
+        RectTransform view = RetroUIKit.Node("Window View", parent);
+        view.anchorMin = view.anchorMax = view.pivot = Vector2.zero;
+        view.anchoredPosition = new Vector2(RetroPixelArt.WindowX0 * S, RetroPixelArt.WindowY0 * S);
+        view.sizeDelta = new Vector2(RetroPixelArt.WindowWidth * S, RetroPixelArt.WindowHeight * S);
+        view.gameObject.AddComponent<RectMask2D>();
+
+        RawImage sky = RetroUIKit.Stretch(RetroUIKit.Node("Sky", view)).gameObject.AddComponent<RawImage>();
+        sky.texture = art.WindowSky;
+        sky.raycastTarget = false;
+
+        Image sun = Art(view, "Sun", art.WindowSun, (RetroPixelArt.WindowWidth - 26) / 2, -14);
+        sun.gameObject.AddComponent<RetroDrift>().Configure(new Vector2(0f, 1.2f * S), 20 * S, S);
+
+        Art(view, "Rooftops", art.WindowRoofs, 0, 0);
+
+        RawImage clouds = RetroUIKit.Stretch(RetroUIKit.Node("Clouds", view)).gameObject.AddComponent<RawImage>();
+        clouds.texture = art.WindowClouds;
+        clouds.raycastTarget = false;
+        clouds.gameObject.AddComponent<RetroScroller>().Configure(3f, S);
+
+        for (int i = 0; i < 2; i++)
+        {
+            Sprite[] frames = art.Bird;
+            RectTransform bird = RetroUIKit.Place(RetroUIKit.Node("Bird " + (i + 1), view), new Vector2(0.5f, 0.5f),
+                new Vector2(120 - i * 150, 70 + i * 40), frames[0].rect.size * RetroPixelArt.Scale);
+            Image image = bird.gameObject.AddComponent<Image>();
+            image.sprite = frames[0];
+            image.raycastTarget = false;
+            bird.gameObject.AddComponent<RetroRunner>()
+                .Configure(frames, 0.15f, -55f - i * 15f, 60f, 0f, 1f, RetroPixelArt.Scale);
+        }
+    }
+
+    // Flips an image through its frames in place.
+    private static void Animate(Image image, Sprite[] frames, float seconds) =>
+        image.gameObject.AddComponent<RetroRunner>().Configure(frames, seconds, 0f, 0f, 0f, 1f, 0f);
+
+    private static void BindArray(Object target, string field, Object[] values)
+    {
+        var serialized = new SerializedObject(target);
+        SerializedProperty property = serialized.FindProperty(field) ??
+            throw new ArgumentException($"{target.GetType().Name} has no field '{field}'");
+        property.arraySize = values.Length;
+        for (int i = 0; i < values.Length; i++)
+            property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     // A sprite placed by its bottom-left corner in bedroom art pixels.

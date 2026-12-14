@@ -1,6 +1,7 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 // The wake-up introduction: the student sleeps, the alarm rings at 7:57, they jump out of bed,
 // the story text types out, then the screen fades to black and Level 1 starts.
@@ -21,6 +22,11 @@ public sealed class RetroIntro : MonoBehaviour
     [SerializeField] private GameObject captionBox;
     [SerializeField] private TMP_Text caption;
     [SerializeField] private GameObject prompt;
+    [SerializeField] private GameObject catAsleep;
+    [SerializeField] private GameObject catAwake;
+    [SerializeField] private GameObject sunbeam;
+    [SerializeField] private Image runner;
+    [SerializeField] private Sprite[] runFrames = new Sprite[0];
 
     [SerializeField, TextArea]
     private string[] lines =
@@ -43,6 +49,10 @@ public sealed class RetroIntro : MonoBehaviour
         surprise.SetActive(false);
         captionBox.SetActive(false);
         prompt.SetActive(false);
+        catAsleep.SetActive(true);
+        catAwake.SetActive(false);
+        sunbeam.SetActive(false);
+        runner.gameObject.SetActive(false);
         darkness.alpha = 0.8f;
         clockTime.text = "07:56";
         StartCoroutine(Play());
@@ -63,6 +73,8 @@ public sealed class RetroIntro : MonoBehaviour
         clockTime.text = "07:57";
         snore.SetActive(false);
         ring.SetActive(true);
+        catAsleep.SetActive(false);                    // the cat jumps up too
+        catAwake.SetActive(true);
         RetroAudio.Play(RetroAudio.Alarm);
         float ringing = 0f;
         while (ringing < 1.8f)
@@ -89,6 +101,7 @@ public sealed class RetroIntro : MonoBehaviour
         }
 
         darkness.alpha = 0f;
+        sunbeam.SetActive(true);
         yield return Wait(0.5f);
         ring.SetActive(false);
 
@@ -104,7 +117,29 @@ public sealed class RetroIntro : MonoBehaviour
         caption.text = "GO! GO! GO!";
         prompt.SetActive(true);
         yield return WaitForKey(-1f);
+
+        // Grab the bag and sprint out of the room.
+        captionBox.SetActive(false);
+        yield return RunOut();
         Leave();
+    }
+
+    private IEnumerator RunOut()
+    {
+        awake.SetActive(false);
+        runner.gameObject.SetActive(true);
+        RetroAudio.Play(RetroAudio.Whoosh);
+        RectTransform rect = runner.rectTransform;
+        float limit = ((RectTransform)rect.parent).rect.width + 40f;
+        float running = 0f;
+        while (rect.anchoredPosition.x < limit)
+        {
+            running += Time.unscaledDeltaTime;
+            if (runFrames.Length > 0)
+                runner.sprite = runFrames[Mathf.FloorToInt(running / 0.08f) % runFrames.Length];
+            rect.anchoredPosition += new Vector2(1500f * Time.unscaledDeltaTime, 0f);
+            yield return null;
+        }
     }
 
     private IEnumerator TypeLine(string line)
