@@ -45,7 +45,7 @@ public sealed partial class RetroPixelArt
 
     // ---------- Installer ----------
 
-    [MenuItem("Tools/XMUM UI/6. Apply Retro Art To Level 1", priority = 16)]
+    [MenuItem("Tools/XMUM UI/6. Apply Retro Level 1 Makeover", priority = 16)]
     public static void ApplyRetroArtToLevel1()
     {
         if (EditorApplication.isPlaying)
@@ -61,11 +61,12 @@ public sealed partial class RetroPixelArt
         var setup = EditorSceneManager.GetSceneManagerSetup();
         var scene = EditorSceneManager.OpenScene(Level1Scene, OpenSceneMode.Single);
         int swapped = ApplyLevelArt(scene, art);
+        ApplyMakeover(scene, LoadMakeoverArt(art));
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         if (setup.Length > 0)
             EditorSceneManager.RestoreSceneManagerSetup(setup);
-        Debug.Log($"Retro level art applied to Level 1 ({swapped} sprites swapped). Press Play to see it.");
+        Debug.Log($"Retro makeover applied to Level 1 ({swapped} sprites swapped). Press Play to see it.");
     }
 
     private static int ApplyLevelArt(UnityEngine.SceneManagement.Scene scene, LevelArt art)
@@ -93,7 +94,20 @@ public sealed partial class RetroPixelArt
 
                 Sprite next = key == "Tree" && trees++ % 2 == 1 ? art.Palm : art.Sprites[key];
                 Vector2 oldSize = renderer.sprite.bounds.size, newSize = next.bounds.size;
-                if (renderer.drawMode == SpriteDrawMode.Simple)
+                if (key == "Road")
+                {
+                    // The road is now taller (three lanes): native height, bottom moved down.
+                    Transform t = renderer.transform;
+                    float parentY = t.parent != null ? t.parent.lossyScale.y : 1f;
+                    if (renderer.drawMode == SpriteDrawMode.Simple)
+                        t.localScale = new Vector3(t.localScale.x * oldSize.x / newSize.x, 1f / parentY, t.localScale.z);
+                    else
+                        renderer.size = new Vector2(renderer.size.x, newSize.y / (t.lossyScale.y == 0f ? 1f : t.lossyScale.y));
+                    t.position = new Vector3(t.position.x, RoadBottom, t.position.z);
+                    Record(t);
+                    Record(renderer);
+                }
+                else if (renderer.drawMode == SpriteDrawMode.Simple)
                 {
                     // Keep the object exactly as big in the world as before.
                     Vector3 scale = renderer.transform.localScale;
@@ -178,7 +192,7 @@ public sealed partial class RetroPixelArt
         // World size x 12 = art size, so every art pixel is the same size on screen.
         Add("Sky", DrawLevelSky(432, 276));
         Add("Hills", DrawLevelHills(384, 113));
-        Add("Road", DrawLevelRoad(138, 53));
+        Add("Road", DrawLevelRoad(138, RoadRows));
         Add("Verge", DrawLevelVerge(138, 54));
         Add("Shrub", DrawHedge(37, 19));
         Add("Tree", DrawRainTree(36, 57));
@@ -432,14 +446,16 @@ public sealed partial class RetroPixelArt
         for (int x = 0; x < w; x++)
         for (int y = 0; y < h; y++)
         {
+            // Three-lane campus road (71 rows): back lawn, footpath, kerb, asphalt with two dashed
+            // lines, edge line, kerb, front footpath, lawn. The back kerb stays where it always was.
             Color c;
-            if (y >= 47) c = Noise(x, y) % 9 == 0 ? GrassDark : Grass;            // back lawn
-            else if (y >= 40) c = PaverAt(x, y, 40);                               // back footpath
-            else if (y == 39) c = Kerb;
-            else if (y == 38) c = KerbShade;
+            if (y >= 65) c = Noise(x, y) % 9 == 0 ? GrassDark : Grass;            // back lawn
+            else if (y >= 58) c = PaverAt(x, y, 58);                               // back footpath
+            else if (y == 57) c = Kerb;
+            else if (y == 56) c = KerbShade;
             else if (y >= 16)
             {
-                bool dash = (y == 26 || y == 27) && x % 23 < 12;                   // centre line
+                bool dash = (y == 29 || y == 30 || y == 42 || y == 43) && x % 23 < 12;
                 c = dash ? RetroPalette.Cream : Noise(x, y) % 13 == 0 ? AsphaltDark : Asphalt;
             }
             else if (y == 15) c = RetroPalette.Cream;                              // edge line
@@ -556,24 +572,23 @@ public sealed partial class RetroPixelArt
         Color water = RetroPalette.Hex(0x3F7FA8), deep = RetroPalette.Hex(0x2F6A94), foam = RetroPalette.Hex(0x7FC4DE);
         Color concrete = RetroPalette.Hex(0x8E8A99), concreteDark = RetroPalette.Hex(0x5E5A6E);
         Color rail = RetroPalette.Hex(0x2C575B);
-        // The bridge sits 3.08 units below the road tiles, so these rows line its lanes up exactly
-        // with the main road (centre line at rows 61-62, same as the road's rows 26-27).
+        // The bridge's rows line its three lanes up exactly with the main road's.
         for (int x = 0; x < w; x++)
         {
-            for (int y = 0; y <= 30; y++)
-                p[x, y] = y % 4 == 1 && (x + y * 7) % 19 < 3 ? foam : y < 12 ? deep : water;
-            for (int y = 31; y <= 38; y++)
-                p[x, y] = y == 31 ? Ink : y == 38 ? RetroPalette.Hex(0xA8A4B3) : x % 26 == 0 ? concreteDark : concrete;
-            p[x, 39] = WallShade;
-            p[x, 40] = RetroPalette.Cream;
-            for (int y = 41; y <= 45; y++)                                         // low front balustrade
-                p[x, y] = x % 12 < 2 ? rail : y == 45 ? RetroPalette.Cream : concreteDark;
-            p[x, 46] = Kerb;
-            p[x, 47] = Ink;
-            for (int y = 48; y <= 72; y++)
+            for (int y = 0; y <= 14; y++)
+                p[x, y] = y % 4 == 1 && (x + y * 7) % 19 < 3 ? foam : y < 6 ? deep : water;
+            for (int y = 15; y <= 21; y++)
+                p[x, y] = y == 15 ? Ink : y == 21 ? RetroPalette.Hex(0xA8A4B3) : x % 26 == 0 ? concreteDark : concrete;
+            p[x, 22] = WallShade;
+            p[x, 23] = RetroPalette.Cream;
+            for (int y = 24; y <= 27; y++)                                         // low front balustrade
+                p[x, y] = x % 12 < 2 ? rail : y == 27 ? RetroPalette.Cream : concreteDark;
+            p[x, 28] = Kerb;
+            p[x, 29] = Ink;
+            for (int y = 30; y <= 72; y++)                                         // three lanes like the road
             {
-                bool dash = (y == 61 || y == 62) && x % 23 < 12;
-                p[x, y] = y == 50 || dash ? RetroPalette.Cream : Noise(x, y) % 13 == 0 ? AsphaltDark : Asphalt;
+                bool dash = (y == 46 || y == 47 || y == 59 || y == 60) && x % 23 < 12;
+                p[x, y] = y == 32 || dash ? RetroPalette.Cream : Noise(x, y) % 13 == 0 ? AsphaltDark : Asphalt;
             }
 
             p[x, 73] = KerbShade;
@@ -586,10 +601,10 @@ public sealed partial class RetroPixelArt
 
         foreach (int px in new[] { 21, 97, 200, 276 })
         {
-            Box(p, px, 0, px + 15, 30, RetroPalette.Hex(0xA09CAD));
-            Box(p, px + 12, 0, px + 15, 30, concreteDark);
-            Box(p, px - 1, 0, px - 1, 30, Ink);
-            Box(p, px + 16, 0, px + 16, 30, Ink);
+            Box(p, px, 0, px + 15, 14, RetroPalette.Hex(0xA09CAD));
+            Box(p, px + 12, 0, px + 15, 14, concreteDark);
+            Box(p, px - 1, 0, px - 1, 14, Ink);
+            Box(p, px + 16, 0, px + 16, 14, Ink);
             Box(p, px, 0, px + 15, 1, foam);                                       // ripples at the base
         }
 

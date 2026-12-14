@@ -24,6 +24,8 @@ public static class RetroGameUIBuilder
     };
 
     private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
+    // The HUD is drawn at this size so it covers less of the level.
+    private const float HudScale = 0.66f;
     private static readonly Vector2 TopLeft = new Vector2(0, 1);
     private static readonly Vector2 TopCenter = new Vector2(0.5f, 1);
     private static readonly Vector2 TopRight = new Vector2(1, 1);
@@ -136,7 +138,8 @@ public static class RetroGameUIBuilder
 
         // Time and energy, top left.
         Image vitals = kit.Panel(hud, "Vitals", Vector2.zero, new Vector2(470, 150), RetroPalette.Slate, 10f);
-        Anchor(vitals.rectTransform, TopLeft, new Vector2(24, -24));
+        Anchor(vitals.rectTransform, TopLeft, new Vector2(14, -14));
+        vitals.rectTransform.localScale = Vector3.one * HudScale;
         Icon(vitals.transform, "Clock Icon", Icons + "Clock.png", new Vector2(-190, 32), RetroPalette.Yellow);
         Bind(ui, "timerText", kit.Title(vitals.transform, "Timer", "03:00", 48, RetroPalette.Cream,
             new Vector2(20, 32), new Vector2(320, 64), true, TextAlignmentOptions.Left));
@@ -154,14 +157,16 @@ public static class RetroGameUIBuilder
             new Vector2(182, 0), new Vector2(90, 40)));
 
         // Level and objective, top centre.
-        Image objective = kit.Panel(hud, "Objective", Vector2.zero, new Vector2(820, 150), RetroPalette.Slate, 10f);
-        Anchor(objective.rectTransform, TopCenter, new Vector2(0, -24));
-        Bind(ui, "levelText", kit.Title(objective.transform, "Level", "LEVEL 1", 18, RetroPalette.Yellow,
-            new Vector2(0, 46), new Vector2(780, 30)));
-        TextMeshProUGUI goal = kit.Body(objective.transform, "Goal", "REACH CLASS", 46, RetroPalette.Cream,
-            new Vector2(0, 4), new Vector2(780, 46), TextAlignmentOptions.Center, true);
-        TextMeshProUGUI status = kit.Body(objective.transform, "Status", "", 32, RetroPalette.Orange,
-            new Vector2(0, -42), new Vector2(780, 36));
+        // Compact objective bar: small level line, the goal, and a one-line status.
+        Image objective = kit.Panel(hud, "Objective", Vector2.zero, new Vector2(700, 112), RetroPalette.Slate, 10f);
+        Anchor(objective.rectTransform, TopCenter, new Vector2(0, -14));
+        objective.rectTransform.localScale = Vector3.one * HudScale;
+        Bind(ui, "levelText", kit.Title(objective.transform, "Level", "LEVEL 1", 15, RetroPalette.Yellow,
+            new Vector2(0, 34), new Vector2(660, 26)));
+        TextMeshProUGUI goal = kit.Body(objective.transform, "Goal", "REACH CLASS", 40, RetroPalette.Cream,
+            new Vector2(0, 2), new Vector2(660, 40), TextAlignmentOptions.Center, true);
+        TextMeshProUGUI status = kit.Body(objective.transform, "Status", "", 28, RetroPalette.Orange,
+            new Vector2(0, -32), new Vector2(660, 30));
         FitOneLine(goal, 26);
         FitOneLine(status, 20);
         Bind(ui, "objectiveText", goal);
@@ -169,12 +174,14 @@ public static class RetroGameUIBuilder
 
         // Pause button and route progress, top right.
         RetroButton pause = kit.MakeButton(hud, "Pause Button", "PAUSE", Vector2.zero, new Vector2(250, 70), 24);
-        Anchor((RectTransform)pause.transform, TopRight, new Vector2(-24, -24));
+        Anchor((RectTransform)pause.transform, TopRight, new Vector2(-14, -14));
+        pause.transform.localScale = Vector3.one * HudScale;
         Bind(ui, "pauseButton", pause.gameObject);
         UnityEventTools.AddPersistentListener(Click(pause), ui.Pause);
 
         Image progress = kit.Panel(hud, "Route Progress", Vector2.zero, new Vector2(250, 76), RetroPalette.Slate, 8f);
-        Anchor(progress.rectTransform, TopRight, new Vector2(-24, -112));
+        Anchor(progress.rectTransform, TopRight, new Vector2(-14, -14 - 78 * HudScale));
+        progress.rectTransform.localScale = Vector3.one * HudScale;
         Bind(ui, "progressGroup", progress.gameObject);
         Bind(ui, "progressText", kit.Title(progress.transform, "Progress Text", "ROUTE 0%", 16, RetroPalette.Cream,
             new Vector2(0, 14), new Vector2(230, 30)));
@@ -196,16 +203,18 @@ public static class RetroGameUIBuilder
         strip.anchorMax = new Vector2(1, 0);
         strip.pivot = new Vector2(0.5f, 0);
         strip.anchoredPosition = Vector2.zero;
-        strip.sizeDelta = new Vector2(0, 48);
+        strip.sizeDelta = new Vector2(0, 34);
         Image stripImage = strip.gameObject.AddComponent<Image>();
         stripImage.color = RetroPalette.Hex(0x1B1B2F, 0.8f);
         stripImage.raycastTarget = false;
-        Bind(ui, "controlsText", kit.Body(strip, "Controls", "", 30, RetroPalette.Cream, Vector2.zero,
-            new Vector2(1600, 48)));
+        Bind(ui, "controlsText", kit.Body(strip, "Controls", "", 24, RetroPalette.Cream, Vector2.zero,
+            new Vector2(1600, 34)));
+        strip.gameObject.AddComponent<RetroFadeAfter>().Configure(12f, 1f);   // get out of the way once learned
 
         // Pop-up message banner.
-        RectTransform toastRoot = RetroUIKit.Place(RetroUIKit.Node("Toast", hud), TopCenter, new Vector2(0, -214),
+        RectTransform toastRoot = RetroUIKit.Place(RetroUIKit.Node("Toast", hud), TopCenter, new Vector2(0, -104),
             new Vector2(1240, 70));
+        toastRoot.localScale = Vector3.one * 0.72f;
         RetroToast toast = toastRoot.gameObject.AddComponent<RetroToast>();
         Image toastBox = kit.Panel(toastRoot, "Toast Box", Vector2.zero, new Vector2(1240, 70), RetroPalette.Cream, 8f);
         toastBox.gameObject.AddComponent<RetroPanelPop>();
