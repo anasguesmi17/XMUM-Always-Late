@@ -7,7 +7,7 @@ using UnityEngine;
 // Draws all the retro pixel art for the main menu in code, so it is original, consistent
 // and easy to tweak. Characters are drawn as text grids (one letter = one pixel colour);
 // scenery strips are generated and tile seamlessly so they can scroll forever.
-public sealed class RetroPixelArt
+public sealed partial class RetroPixelArt
 {
     public const string Folder = RetroUIKit.SpritesFolder + "Menu/";
 
@@ -219,7 +219,7 @@ public sealed class RetroPixelArt
 
     // ---------- Character helpers ----------
 
-    private static string[] Join(params string[][] parts)
+    internal static string[] Join(params string[][] parts)
     {
         var rows = new List<string>();
         foreach (string[] part in parts)
@@ -228,7 +228,7 @@ public sealed class RetroPixelArt
     }
 
     // bob = 0: one empty row on top; bob = 1: one empty row underneath (drawn one pixel higher).
-    private static Sprite Character(string name, string[] rows, int bob)
+    internal static Sprite Character(string name, string[] rows, int bob)
     {
         int width = 0;
         foreach (string row in rows)
@@ -487,7 +487,7 @@ public sealed class RetroPixelArt
 
     // ---------- Saving ----------
 
-    private static void Fill(Color[,] pixels, Color color)
+    internal static void Fill(Color[,] pixels, Color color)
     {
         for (int x = 0; x < pixels.GetLength(0); x++)
         for (int y = 0; y < pixels.GetLength(1); y++)
@@ -533,9 +533,9 @@ public sealed class RetroPixelArt
         return path;
     }
 
-    private static Sprite SaveSprite(string name, Color[,] pixels) =>
+    internal static Sprite SaveSprite(string name, Color[,] pixels) =>
         AssetDatabase.LoadAssetAtPath<Sprite>(Write(name, pixels, false));
 
-    private static Texture2D SaveTexture(string name, Color[,] pixels, bool repeat) =>
+    internal static Texture2D SaveTexture(string name, Color[,] pixels, bool repeat) =>
         AssetDatabase.LoadAssetAtPath<Texture2D>(Write(name, pixels, repeat));
 }

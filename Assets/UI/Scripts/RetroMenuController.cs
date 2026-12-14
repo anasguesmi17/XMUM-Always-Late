@@ -59,8 +59,11 @@ public sealed class RetroMenuController : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (Input.GetKeyDown(KeyCode.Escape) && currentPanel >= 0)
+        {
+            RetroAudio.Play(RetroAudio.Back);
             Back();
+        }
 
         // If the mouse clicked empty space, the first key press brings the highlight back.
         EventSystem events = EventSystem.current;

@@ -57,6 +57,7 @@ public sealed class RetroGameUI : MonoBehaviour
     private PlayerEnergy.Condition lastCondition;
     private bool collapsedWhenLost;
     private bool transitioning;
+    private bool musicHurried;
     private Vector2 timerRest;
 
     // ---------- Setup ----------
@@ -178,6 +179,14 @@ public sealed class RetroGameUI : MonoBehaviour
         float shake = critical && playing ? (Mathf.FloorToInt(t * 20f) % 2 == 0 ? 3f : -3f) : 0f;
         timerText.rectTransform.anchoredPosition = timerRest + new Vector2(shake, 0f);
 
+        // The music speeds up in the last 15 seconds.
+        bool hurry = critical && playing;
+        if (hurry != musicHurried)
+        {
+            musicHurried = hurry;
+            RetroAudio.SetMusicTempo(hurry ? 1.15f : 1f);
+        }
+
         if (playing && !warnedHurry && remaining <= 30f)
         {
             warnedHurry = true;
@@ -211,6 +220,8 @@ public sealed class RetroGameUI : MonoBehaviour
 
         if (playing && condition != lastCondition && condition == PlayerEnergy.Condition.Dizzy)
             Warn("YOU FEEL DIZZY... SLOW DOWN!", false);
+        if (playing && condition != lastCondition && condition == PlayerEnergy.Condition.Collapsed)
+            RetroAudio.Play(RetroAudio.Collapse);
         lastCondition = condition;
 
         collapsedOverlay.SetActive(playing && condition == PlayerEnergy.Condition.Collapsed);
@@ -275,19 +286,29 @@ public sealed class RetroGameUI : MonoBehaviour
         if (message.Contains("REQUIRED"))
             toast.Show(message, RetroPalette.Red, RetroPalette.Cream, true);
         else if (message.StartsWith("COMPLETED"))
+        {
+            RetroAudio.Play(RetroAudio.Coin);
             toast.Show("CHECKPOINT! " + message.Substring("COMPLETED".Length).Trim(' ', '-'), RetroPalette.Green,
                 RetroPalette.Ink, true);
+        }
         else if (message.Contains("COLLECTED"))
+        {
+            RetroAudio.Play(RetroAudio.Coin);
             toast.Show(message + "!", RetroPalette.Green, RetroPalette.Ink, true);
+        }
         else
             Info(message);
     }
 
     private void Info(string message) => toast.Show(message, RetroPalette.Cream, RetroPalette.Ink);
 
-    private void Warn(string message, bool danger) =>
+    private void Warn(string message, bool danger)
+    {
+        if (danger)
+            RetroAudio.Play(RetroAudio.Warning);
         toast.Show(message, danger ? RetroPalette.Red : RetroPalette.Yellow,
             danger ? RetroPalette.Cream : RetroPalette.Ink, danger);
+    }
 
     // ---------- Screens ----------
 
@@ -316,10 +337,34 @@ public sealed class RetroGameUI : MonoBehaviour
         if (won || lost)
             Refresh(); // final time, energy and 100% route, without blinking
 
+        PlayStateSound(state, finished);
+
         if (won)
             FillWinScreen(finished);
         if (lost)
             FillLoseScreen();
+    }
+
+    private void PlayStateSound(GameManager.GameState state, bool finished)
+    {
+        switch (state)
+        {
+            case GameManager.GameState.Paused:
+                RetroAudio.Play(RetroAudio.Pause);
+                RetroAudio.DuckMusic(true);
+                break;
+            case GameManager.GameState.Playing:
+                RetroAudio.DuckMusic(false);
+                break;
+            case GameManager.GameState.Won:
+                RetroAudio.StopMusic();
+                RetroAudio.Play(finished ? RetroAudio.Victory : RetroAudio.Win);
+                break;
+            case GameManager.GameState.Lost:
+                RetroAudio.StopMusic();
+                RetroAudio.Play(RetroAudio.Lose);
+                break;
+        }
     }
 
     private void FillWinScreen(bool finished)
@@ -388,6 +433,7 @@ public sealed class RetroGameUI : MonoBehaviour
     private IEnumerator FadeThenRoutine(Action action)
     {
         transitioning = true;
+        RetroAudio.Play(RetroAudio.Whoosh);
         if (fader != null)
             yield return fader.FadeOut();
 

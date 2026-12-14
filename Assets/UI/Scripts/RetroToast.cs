@@ -84,6 +84,7 @@ public sealed class RetroToast : MonoBehaviour
         background.color = message.Background;
         box.SetActive(false); // re-enabling replays the pop-in animation
         box.SetActive(true);
+        RetroAudio.Play(RetroAudio.Pop);
         until = Time.unscaledTime + seconds;
     }
 }
