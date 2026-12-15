@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 68975913}
   - component: {fileID: 68975912}
   - component: {fileID: 68975911}
+  - component: {fileID: 68975915}
   m_Layer: 0
   m_Name: Monkey
   m_TagString: Untagged
@@ -110,7 +111,7 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 0
@@ -172,3 +173,18 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   energyCost: 10
+--- !u!114 &68975915
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 68975909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b253792d27e341f2ba2a1eecb7b57ebc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  axis: 0
+  maxSpeed: 1.2
+  patrolRadius: 0.62
