@@ -90,6 +90,7 @@ public sealed class RetroIntro : MonoBehaviour
         shakeRoot.anchoredPosition = Vector2.zero;
 
         // The student jumps up and the room lights up.
+        ring.SetActive(false);
         asleep.SetActive(false);
         awake.SetActive(true);
         surprise.SetActive(true);
@@ -103,7 +104,6 @@ public sealed class RetroIntro : MonoBehaviour
         darkness.alpha = 0f;
         sunbeam.SetActive(true);
         yield return Wait(0.5f);
-        ring.SetActive(false);
 
         // The story text.
         captionBox.SetActive(true);

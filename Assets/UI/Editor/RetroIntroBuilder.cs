@@ -92,7 +92,8 @@ public static class RetroIntroBuilder
         var scaler = root.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
+        // Shrink: the 1920x1080 room always covers the screen, whatever its shape (the edges are cropped).
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Shrink;
         root.AddComponent<GraphicRaycaster>();
         var navigation = root.AddComponent<GameSceneNavigation>();
         var intro = root.AddComponent<RetroIntro>();
@@ -103,9 +104,6 @@ public static class RetroIntroBuilder
         // The bedroom always fills the screen (16:9, cropped on other shapes).
         RectTransform room = RetroUIKit.Place(RetroUIKit.Node("Bedroom", root.transform), new Vector2(0.5f, 0.5f),
             Vector2.zero, new Vector2(1920, 1080));
-        var fitter = room.gameObject.AddComponent<AspectRatioFitter>();
-        fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-        fitter.aspectRatio = 16f / 9f;
 
         RectTransform shake = RetroUIKit.Stretch(RetroUIKit.Node("Shake", room));
 
@@ -127,10 +125,10 @@ public static class RetroIntroBuilder
 
         // Ceiling fan, laptop code, mug steam.
         Animate(Art(shake, "Ceiling Fan", art.Fan[0], 66, 119), art.Fan, 0.07f);
-        Animate(Art(shake, "Laptop Screen", art.LaptopCode[0], 215, 58), art.LaptopCode, 0.35f);
-        Animate(Art(shake, "Mug Steam", art.Steam[0], 206, 63), art.Steam, 0.25f);
+        Animate(Art(shake, "Laptop Screen", art.LaptopCode[0], 196, 58), art.LaptopCode, 0.35f);
+        Animate(Art(shake, "Mug Steam", art.Steam[0], 181, 63), art.Steam, 0.25f);
 
-        // The cat sleeping under the desk; it wakes up with the alarm.
+        // The cat sleeping by the wardrobe; it wakes up with the alarm.
         GameObject catAsleep = Art(shake, "Cat Asleep", art.CatAsleep[0], 214, 3).gameObject;
         Animate(catAsleep.GetComponent<Image>(), art.CatAsleep, 0.8f);
         GameObject catAwake = Art(shake, "Cat Awake", art.CatAwake, 218, 3).gameObject;
@@ -141,7 +139,7 @@ public static class RetroIntroBuilder
         asleepImage.gameObject.AddComponent<RetroBob>().Configure(S, 1.8f);   // breathing
         GameObject asleep = asleepImage.gameObject;
 
-        Image clock = Art(shake, "Alarm Clock", art.AlarmClock, 96, 47);
+        Image clock = Art(shake, "Alarm Clock", art.AlarmClock, 99, 47);
         clock.rectTransform.pivot = new Vector2(0.5f, 0f);
         clock.rectTransform.anchoredPosition += new Vector2(clock.rectTransform.sizeDelta.x / 2f, 0f);
 
@@ -160,7 +158,7 @@ public static class RetroIntroBuilder
         darkness.alpha = 0.8f;
         // Labels stay bright above the dark room.
         Image badge = kit.Panel(shake, "Clock Badge", Vector2.zero, new Vector2(220, 74), RetroPalette.Ink, 6f);
-        Corner(badge.rectTransform, new Vector2(107 * S, 78 * S));
+        Corner(badge.rectTransform, new Vector2(110 * S, 78 * S));
         TextMeshProUGUI time = kit.Title(badge.transform, "Time", "07:56", 34, RetroPalette.Red, new Vector2(0, 2),
             new Vector2(210, 70));
 
@@ -174,7 +172,7 @@ public static class RetroIntroBuilder
         Corner(ring.rectTransform, new Vector2(107 * S, 96 * S));
         ring.gameObject.AddComponent<RetroBlink>().Configure(0.18f, 0.1f);
 
-        TextMeshProUGUI surprise = kit.Title(shake, "Surprise", "!", 72, RetroPalette.Yellow, Vector2.zero,
+        TextMeshProUGUI surprise = kit.Title(shake, "Surprise", "!", 72, RetroPalette.Red, Vector2.zero,
             new Vector2(80, 100), true);
         Corner(surprise.rectTransform, new Vector2(26 * S, 62 * S));
 
@@ -193,10 +191,12 @@ public static class RetroIntroBuilder
         kit.Body(box.transform, "Hint", "ENTER / CLICK: NEXT", 28, RetroPalette.Hex(0x8A8AA8), new Vector2(-330, -72),
             new Vector2(400, 40), TextAlignmentOptions.Left);
 
-        TextMeshProUGUI skip = kit.Body(root.transform, "Skip Hint", "ESC: SKIP", 34, RetroPalette.Cream, Vector2.zero,
-            new Vector2(260, 50), TextAlignmentOptions.Right, true);
-        skip.rectTransform.anchorMin = skip.rectTransform.anchorMax = skip.rectTransform.pivot = new Vector2(1f, 1f);
-        skip.rectTransform.anchoredPosition = new Vector2(-30, -24);
+        // On a dark plate so it stays readable on the bright dorm wall.
+        Image skipPlate = kit.Panel(root.transform, "Skip Plate", Vector2.zero, new Vector2(210, 60), RetroPalette.Slate, 6f);
+        skipPlate.rectTransform.anchorMin = skipPlate.rectTransform.anchorMax = skipPlate.rectTransform.pivot = Vector2.one;
+        skipPlate.rectTransform.anchoredPosition = new Vector2(-24, -20);
+        kit.Body(skipPlate.transform, "Skip Hint", "ESC: SKIP", 34, RetroPalette.Cream, Vector2.zero,
+            new Vector2(200, 50), TextAlignmentOptions.Center);
 
         Image black = RetroUIKit.Stretch(RetroUIKit.Node("Screen Fade", root.transform)).gameObject.AddComponent<Image>();
         black.color = new Color(0f, 0f, 0f, 0f);

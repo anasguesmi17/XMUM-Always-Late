@@ -92,7 +92,7 @@ public sealed partial class RetroPixelArt
 
     private static void DrawRoomDetails(Color[,] p)
     {
-        Color wood = RetroPalette.Hex(0x8B5A2B), dark = RetroPalette.Hex(0x6E4520);
+        Color dark = RetroPalette.Hex(0x6E4520);
         Color green = RetroPalette.Hex(0x4A8F5F), leaf = RetroPalette.Hex(0x2F6B4F);
 
         // Fairy-light wire along the top of the wall (bulbs are animated separately).
@@ -102,7 +102,7 @@ public sealed partial class RetroPixelArt
 
         // Wall shelf with books and a little plant.
         FillRect(p, 58, 96, 124, 99, Ink);
-        FillRect(p, 59, 97, 123, 98, wood);
+        FillRect(p, 59, 97, 123, 98, Mint);
         FillRect(p, 64, 92, 66, 96, Ink);
         FillRect(p, 116, 92, 118, 96, Ink);
         Color[] books =
@@ -139,17 +139,6 @@ public sealed partial class RetroPixelArt
         FillRect(p, 72, 64, 79, 71, RetroPalette.Red);                // circled day
         FillRect(p, 74, 66, 77, 69, RetroPalette.Cream);
 
-        // Rug in the middle of the floor.
-        for (int x = 0; x < RoomWidth; x++)
-        for (int y = 0; y < 30; y++)
-        {
-            float dx = (x - 132) / 48f, dy = (y - 12) / 9f;
-            float d = dx * dx + dy * dy;
-            if (d <= 1f)
-                p[x, y] = d > 0.8f ? Ink : d > 0.62f ? RetroPalette.Cream
-                    : (x / 4 + y / 3) % 3 == 0 ? RetroPalette.Yellow : RetroPalette.Orange;
-        }
-
         // Clothes on the floor next to the bed (shirt, pyjama trousers, a sock).
         FillRect(p, 8, 2, 30, 9, Ink);
         FillRect(p, 9, 3, 20, 8, RetroPalette.Hex(0x3FA7D6));
@@ -173,10 +162,10 @@ public sealed partial class RetroPixelArt
         FillRect(p, 193, 24, 201, 26, Ink);
 
         // Coffee mug on the desk (its steam is animated).
-        FillRect(p, 206, 55, 212, 62, Ink);
-        FillRect(p, 207, 56, 211, 61, RetroPalette.Cream);
-        FillRect(p, 213, 57, 214, 60, Ink);
-        FillRect(p, 207, 61, 211, 61, dark);
+        FillRect(p, 181, 55, 187, 62, Ink);
+        FillRect(p, 182, 56, 186, 61, RetroPalette.Orange);
+        FillRect(p, 188, 57, 189, 60, Ink);
+        FillRect(p, 182, 61, 186, 61, dark);
     }
 
     // ---------- Window view ----------
@@ -200,19 +189,44 @@ public sealed partial class RetroPixelArt
         return p;
     }
 
+    // XMUM rooftops at sunrise: cream blocks under curved red Minnan roofs with swallow-tail tips.
     private static Color[,] DrawWindowRoofs()
     {
-        var p = new Color[WindowWidth, 14];
-        Color roof = RetroPalette.Hex(0x3E2A5E), lit = RetroPalette.Yellow;
-        int[] heights = { 6, 6, 6, 9, 9, 9, 9, 4, 4, 11, 11, 11, 7, 7, 7, 7, 10, 10 };
-        for (int x = 0; x < WindowWidth; x++)
+        var p = new Color[WindowWidth, 30];
+        DrawMinnanHall(p, 43, 12, 11, RetroPalette.Hex(0xB98A86), RetroPalette.Hex(0x8E3A3A), RetroPalette.Hex(0x6E2A35));
+        DrawMinnanHall(p, 11, 13, 13, RetroPalette.Hex(0xF2E6C8), RetroPalette.Hex(0xD2482F), RetroPalette.Hex(0xA33424));
+        DrawMinnanHall(p, 35, 11, 5, RetroPalette.Hex(0xF2E6C8), RetroPalette.Hex(0xD2482F), RetroPalette.Hex(0xA33424));
+        for (int x = 0; x < WindowWidth; x++)                                   // tree tops
+        for (int y = 0; y < 3 + (x * 5 / 3) % 3; y++)
+            p[x, y] = RetroPalette.Hex(0x2F6B4F);
+        return p;
+    }
+
+    private static void DrawMinnanHall(Color[,] p, int cx, int half, int wallTop, Color wall, Color roof, Color roofDark)
+    {
+        FillRect(p, cx - half + 3, 0, cx + half - 3, wallTop, wall);
+        for (int x = cx - half + 5; x <= cx + half - 5; x += 3)                 // lit windows
+        for (int y = 2; y < wallTop - 1; y += 4)
+            FillRect(p, x, y, x, y + 1, RetroPalette.Hex(0x4A4A66));
+
+        const int roofHeight = 8;
+        for (int x = cx - half; x <= cx + half; x++)
         {
-            int h = heights[(x / 3) % heights.Length];
-            for (int y = 0; y < h; y++)
-                p[x, y] = (x % 5 == 2 && y % 4 == 2 && y < h - 1) ? lit : roof;
+            if (x < 0 || x >= p.GetLength(0))
+                continue;
+            float fromEdge = half - Mathf.Abs(x - cx);
+            int lift = fromEdge < 1 ? 3 : fromEdge < 3 ? 1 : 0;                 // upturned eaves
+            int bottom = wallTop + lift;
+            float slope = Mathf.Clamp01(fromEdge / (half * 0.55f));
+            int top = bottom + 1 + Mathf.RoundToInt((roofHeight - 1 - lift) * slope * slope);
+            for (int y = bottom; y <= top; y++)
+                p[x, y] = y == bottom ? roofDark : (x - cx + 60) % 3 == 0 ? roofDark : roof;
         }
 
-        return p;
+        int ridge = wallTop + roofHeight + 1, reach = Mathf.RoundToInt(half * 0.5f);
+        FillRect(p, cx - reach, ridge, cx + reach, ridge, roofDark);
+        FillRect(p, cx - reach - 1, ridge + 1, cx - reach, ridge + 1, roofDark); // swallow tails
+        FillRect(p, cx + reach, ridge + 1, cx + reach + 1, ridge + 1, roofDark);
     }
 
     private static Color[,] DrawWindowClouds()
@@ -268,7 +282,7 @@ public sealed partial class RetroPixelArt
         const int c = 21;
         FillRect(p, c, 8, c + 1, 15, Ink);                                  // rod to the ceiling
         FillRect(p, c - blade, 4, c + 1 + blade, 7, Ink);                   // blades
-        FillRect(p, c - blade + 1, 5, c + blade, 6, RetroPalette.Hex(0x8B5A2B));
+        FillRect(p, c - blade + 1, 5, c + blade, 6, SteelWhite);
         FillRect(p, c - 3, 2, c + 4, 9, Ink);                               // motor
         FillRect(p, c - 2, 3, c + 3, 8, RetroPalette.Hex(0x8A8AA8));
         FillRect(p, c, 0, c + 1, 2, Ink);                                   // light pull
