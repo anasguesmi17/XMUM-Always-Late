@@ -19,12 +19,14 @@ public static class XMUMPlayerTools
     private const string PrefabPath = Root + "/Prefabs/XMUM_StudentPlayer.prefab";
     private const string TestSettingsPath = Root + "/Settings/PlayerTestSettings.asset";
     private const string TestScenePath = "Assets/Scenes/Testing/PlayerTest.unity";
+    private const float LabelWorldY = 1.45f;
 
     // ------------------------------------------------------------------ menus
 
     [MenuItem("Tools/XMUM Player/1. Build Student Player Prefab")]
     public static void BuildPrefab()
     {
+        Debug.Log("[XMUM Player] Building XMUM_StudentPlayer prefab...");
         FixSpriteImportSettings();
         EnsureFolder(Root + "/Prefabs");
 
@@ -71,8 +73,18 @@ public static class XMUMPlayerTools
     [MenuItem("Tools/XMUM Player/2. Build Player Test Scene")]
     public static void BuildTestScene()
     {
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+        Debug.Log("[XMUM Player] Building PlayerTest scene...");
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            EditorUtility.DisplayDialog("XMUM Player", "Stop Play mode first (press the Play button again), then run this menu.", "OK");
             return;
+        }
+
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+        {
+            Debug.LogWarning("[XMUM Player] Cancelled - choose Save or Don't Save to continue.");
+            return;
+        }
 
         if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) == null)
             BuildPrefab();
@@ -120,7 +132,7 @@ public static class XMUMPlayerTools
         trigger.isTrigger = true;
         trigger.size = new Vector2(1.6f, 3.2f);
         scooter.AddComponent<ScooterController>();
-        Label(scooter.transform, "E-SCOOTER\nwalk in / press E", 1.6f);
+        Label(scooter.transform, "E-SCOOTER\nwalk in / press E", LabelWorldY - scooter.transform.position.y);
 
         // Camera.
         var cameraGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -146,6 +158,7 @@ public static class XMUMPlayerTools
         EditorSceneManager.SaveScene(scene);
         Selection.activeGameObject = player;
         Debug.Log("[XMUM Player] PlayerTest.unity is ready - press Play.");
+        EditorUtility.DisplayDialog("XMUM Player", "PlayerTest scene built and saved.\n\nPress Play and walk right through the pads.", "OK");
     }
 
     [MenuItem("Tools/XMUM Player/3. Upgrade Player In Current Scene")]
@@ -321,7 +334,7 @@ public static class XMUMPlayerTools
         var so = new SerializedObject(station);
         so.FindProperty("kind").enumValueIndex = (int)kind;
         so.ApplyModifiedPropertiesWithoutUndo();
-        Label(go.transform, label, size.y * 0.5f + 1.1f);
+        Label(go.transform, label, LabelWorldY - position.y); // labels sit on the top verge, off the road
     }
 
     private static void Label(Transform parent, string text, float height)
