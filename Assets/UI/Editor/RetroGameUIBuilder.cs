@@ -104,7 +104,7 @@ public static class RetroGameUIBuilder
         }
 
         RetroUIKit kit = RetroUIKit.Load();
-        GameObject root = BuildUI(kit);
+        GameObject root = BuildUI(kit, RetroPixelArt.LoadHud());
         try
         {
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
@@ -119,7 +119,7 @@ public static class RetroGameUIBuilder
 
     // ---------- Layout ----------
 
-    private static GameObject BuildUI(RetroUIKit kit)
+    private static GameObject BuildUI(RetroUIKit kit, RetroPixelArt art)
     {
         var root = new GameObject(InstanceName, typeof(RectTransform)) { layer = 5 };
         var canvas = root.AddComponent<Canvas>();
@@ -172,30 +172,15 @@ public static class RetroGameUIBuilder
         Bind(ui, "objectiveText", goal);
         Bind(ui, "statusText", status);
 
-        // Pause button and route progress, top right.
+        // Pause button, top right.
         RetroButton pause = kit.MakeButton(hud, "Pause Button", "PAUSE", Vector2.zero, new Vector2(250, 70), 24);
         Anchor((RectTransform)pause.transform, TopRight, new Vector2(-14, -14));
         pause.transform.localScale = Vector3.one * HudScale;
         Bind(ui, "pauseButton", pause.gameObject);
         UnityEventTools.AddPersistentListener(Click(pause), ui.Pause);
 
-        Image progress = kit.Panel(hud, "Route Progress", Vector2.zero, new Vector2(250, 76), RetroPalette.Slate, 8f);
-        Anchor(progress.rectTransform, TopRight, new Vector2(-14, -14 - 78 * HudScale));
-        progress.rectTransform.localScale = Vector3.one * HudScale;
-        Bind(ui, "progressGroup", progress.gameObject);
-        Bind(ui, "progressText", kit.Title(progress.transform, "Progress Text", "ROUTE 0%", 16, RetroPalette.Cream,
-            new Vector2(0, 14), new Vector2(230, 30)));
-        Image track = kit.Panel(progress.transform, "Progress Track", new Vector2(0, -16), new Vector2(214, 22),
-            RetroPalette.Hex(0x2A2A44), 0f, 0.5f);
-        RectTransform fill = RetroUIKit.Node("Progress Fill", track.transform);
-        fill.anchorMin = Vector2.zero;
-        fill.anchorMax = new Vector2(0, 1);
-        fill.offsetMin = new Vector2(4, 4);
-        fill.offsetMax = new Vector2(-4, -4);
-        Image fillImage = fill.gameObject.AddComponent<Image>();
-        fillImage.color = RetroPalette.Green;
-        fillImage.raycastTarget = false;
-        Bind(ui, "progressFill", fill);
+        BuildBadges(ui, kit, art, hud);
+        BuildRouteStrip(ui, kit, art, hud);
 
         // Controls reminder along the bottom.
         RectTransform strip = RetroUIKit.Node("Controls Strip", hud);
@@ -333,6 +318,99 @@ public static class RetroGameUIBuilder
         Bind(ui, "fader", fade.gameObject.AddComponent<RetroScreenFader>());
 
         return root;
+    }
+
+    // Status badges stacked under the time and energy box. Hidden ones take no space.
+    private static void BuildBadges(RetroGameUI ui, RetroUIKit kit, RetroPixelArt art, Transform hud)
+    {
+        RectTransform stack = RetroUIKit.Place(RetroUIKit.Node("Status Badges", hud), TopLeft,
+            new Vector2(14, -14 - 168 * HudScale), new Vector2(380, 200));
+        stack.localScale = Vector3.one * HudScale;
+        var layout = stack.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.childAlignment = TextAnchor.UpperLeft;
+        layout.spacing = 12f;
+        layout.childControlWidth = layout.childControlHeight = false;
+        layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+
+        var badges = stack.gameObject.AddComponent<RetroStatusBadges>();
+        Bind(badges, "rain", Badge(stack, kit, "Rain Badge", art.HudRain, "RAIN! SEEK SHELTER",
+            RetroPalette.Hex(0x2F6BB0), RetroPalette.Cream));
+        Bind(badges, "sheltered", Badge(stack, kit, "Sheltered Badge", art.HudShelter, "SHELTERED +ENERGY",
+            RetroPalette.Green, RetroPalette.Ink));
+        Bind(badges, "dizzy", Badge(stack, kit, "Dizzy Badge", art.HudDizzy, "DIZZY! STAND STILL",
+            RetroPalette.Orange, RetroPalette.Ink));
+        Bind(badges, "breathe", Badge(stack, kit, "Breathe Badge", art.HudBreathe, "HOLD SPACE TO BREATHE",
+            RetroPalette.Red, RetroPalette.Cream));
+        Bind(badges, "scooter", Badge(stack, kit, "Scooter Badge", art.HudScooter, "E-SCOOTER ACTIVE",
+            RetroPalette.Yellow, RetroPalette.Ink));
+        Bind(ui, "badges", badges);
+    }
+
+    private static GameObject Badge(Transform parent, RetroUIKit kit, string name, Sprite icon, string text,
+        Color color, Color textColor)
+    {
+        Image pill = kit.Panel(parent, name, Vector2.zero, new Vector2(380, 56), color, 6f, 0.5f);
+        PixelIcon(pill.transform, icon, new Vector2(-160, 1), 3f);
+        kit.Body(pill.transform, "Text", text, 36, textColor, new Vector2(30, 2), new Vector2(310, 50),
+            TextAlignmentOptions.Left);
+        pill.gameObject.SetActive(false);
+        return pill.gameObject;
+    }
+
+    // LY5 --*-- BRIDGE ---- A3 ---- A1, bottom centre.
+    private static void BuildRouteStrip(RetroGameUI ui, RetroUIKit kit, RetroPixelArt art, Transform hud)
+    {
+        Image panel = kit.Panel(hud, "Route Strip", Vector2.zero, new Vector2(900, 92), RetroPalette.Slate, 8f);
+        Anchor(panel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0, 44));
+        panel.rectTransform.localScale = Vector3.one * HudScale;
+        var strip = panel.gameObject.AddComponent<RetroRouteStrip>();
+
+        Image track = kit.Panel(panel.transform, "Track", new Vector2(-40, 14), new Vector2(700, 18),
+            RetroPalette.Hex(0x2A2A44), 0f, 0.5f);
+        RectTransform fill = RetroUIKit.Node("Fill", track.transform);
+        fill.anchorMin = Vector2.zero;
+        fill.anchorMax = new Vector2(0, 1);
+        fill.offsetMin = new Vector2(4, 4);
+        fill.offsetMax = new Vector2(-4, -4);
+        Image fillImage = fill.gameObject.AddComponent<Image>();
+        fillImage.color = RetroPalette.Green;
+        fillImage.raycastTarget = false;
+
+        const int count = 7;
+        var stops = new RectTransform[count];
+        var nodes = new Image[count];
+        var labels = new TextMeshProUGUI[count];
+        for (int i = 0; i < count; i++)
+        {
+            stops[i] = RetroUIKit.Place(RetroUIKit.Node("Stop " + (i + 1), panel.transform), Center, Vector2.zero,
+                new Vector2(110, 92));
+            nodes[i] = kit.Panel(stops[i], "Node", new Vector2(0, 14), new Vector2(26, 26), RetroPalette.Cream, 0f, 0.5f);
+            labels[i] = kit.Body(stops[i], "Name", "", 32, RetroPalette.Cream, new Vector2(0, -23), new Vector2(130, 34));
+        }
+
+        Image student = PixelIcon(panel.transform, art.HudStudent, new Vector2(0, 22), 4f);
+        student.name = "Student";
+        TextMeshProUGUI percent = kit.Title(panel.transform, "Percent", "0%", 18, RetroPalette.Cream,
+            new Vector2(392, 2), new Vector2(90, 40));
+
+        Bind(strip, "track", track.rectTransform);
+        Bind(strip, "fill", fill);
+        Bind(strip, "student", student.rectTransform);
+        Bind(strip, "percent", percent);
+        BindArray(strip, "stops", stops);
+        BindArray(strip, "nodes", nodes);
+        BindArray(strip, "labels", labels);
+        Bind(ui, "routeStrip", strip);
+        Bind(ui, "progressGroup", panel.gameObject);
+    }
+
+    private static Image PixelIcon(Transform parent, Sprite sprite, Vector2 position, float scale)
+    {
+        Image image = RetroUIKit.Place(RetroUIKit.Node("Icon", parent), Center, position, sprite.rect.size * scale)
+            .gameObject.AddComponent<Image>();
+        image.sprite = sprite;
+        image.raycastTarget = false;
+        return image;
     }
 
     // A centred pop-up panel with a coloured header strip; starts hidden.

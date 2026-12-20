@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -22,8 +23,8 @@ public sealed class RetroGameUI : MonoBehaviour
     [SerializeField] private TMP_Text objectiveText;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private GameObject progressGroup;
-    [SerializeField] private RectTransform progressFill;
-    [SerializeField] private TMP_Text progressText;
+    [SerializeField] private RetroRouteStrip routeStrip;
+    [SerializeField] private RetroStatusBadges badges;
     [SerializeField] private TMP_Text controlsText;
     [SerializeField] private GameObject pauseButton;
     [SerializeField] private GameObject collapsedOverlay;
@@ -47,7 +48,10 @@ public sealed class RetroGameUI : MonoBehaviour
 
     private GameManager manager;
     private PlayerEnergy energy;
+    private Transform player;
     private PrototypeRoad road;
+    private Vector2 routeEnds;
+    private float nextPlayerSearch;
     private TestPlayerMovement movement;
     private int level;
     private bool stateShown;
@@ -75,21 +79,15 @@ public sealed class RetroGameUI : MonoBehaviour
             return;
         }
 
-        energy = FindObjectOfType<PlayerEnergy>();
-        movement = energy != null ? energy.GetComponent<TestPlayerMovement>() : FindObjectOfType<TestPlayerMovement>();
         road = FindObjectOfType<PrototypeRoad>();
         level = LevelNumber(gameObject.scene.name);
         timerRest = timerText.rectTransform.anchoredPosition;
-        if (energy != null)
-            lastCondition = energy.CurrentCondition;
+        FindPlayer();
 
         levelText.text = level > 0 ? $"LEVEL {level} - {LevelName(level)}" : "PRACTICE RUN";
         controlsText.text = level == 3 || level == 0
             ? "WASD / ARROWS: MOVE     E: SCOOTER     SPACE: BREATHE     ESC: PAUSE"
             : "WASD / ARROWS: MOVE     SPACE: BREATHE     ESC: PAUSE";
-        energyRow.SetActive(energy != null);
-        progressGroup.SetActive(road != null && movement != null && energy != null);
-
         manager.ProgressChanged += OnProgress;
         ShowLevelTips();
         Refresh();
@@ -99,6 +97,51 @@ public sealed class RetroGameUI : MonoBehaviour
     {
         if (manager != null)
             manager.ProgressChanged -= OnProgress;
+    }
+
+    // The player may be the team's test player or Member 2's character, and may appear a little late,
+    // so look for the parts every player has instead of one specific movement script.
+    private void FindPlayer()
+    {
+        nextPlayerSearch = Time.unscaledTime + 0.5f;
+        energy = FindObjectOfType<PlayerEnergy>();
+        ObjectivePlayer marker = FindObjectOfType<ObjectivePlayer>();
+        player = energy != null ? energy.transform : marker != null ? marker.transform : null;
+        movement = player != null ? player.GetComponent<TestPlayerMovement>() : null;
+        if (energy != null)
+            lastCondition = energy.CurrentCondition;
+
+        energyRow.SetActive(energy != null);
+        progressGroup.SetActive(player != null && BuildRoute());
+    }
+
+    // Puts the level's real checkpoints on the route strip, so it stays right if they are moved.
+    private bool BuildRoute()
+    {
+        DestinationCheckpoint[] checkpoints = FindObjectsOfType<DestinationCheckpoint>();
+        if (checkpoints.Length == 0)
+            return false;
+
+        routeEnds = new Vector2(player.position.x, player.position.x + 1f);
+        foreach (DestinationCheckpoint checkpoint in checkpoints)
+            routeEnds.y = Mathf.Max(routeEnds.y, checkpoint.transform.position.x);
+
+        var landmarks = new List<RetroRouteStrip.Landmark> { new RetroRouteStrip.Landmark("LY5", 0f) };
+        foreach (DestinationCheckpoint checkpoint in checkpoints)
+        {
+            Vector3 position = checkpoint.transform.position;
+            float fraction = RouteFraction(position, GuessSegment(position));
+            if (fraction > 0.04f) // the start is already on the strip
+                landmarks.Add(new RetroRouteStrip.Landmark(
+                    Retro(checkpoint.name).Replace("CHECKPOINT", "").Trim(), fraction));
+        }
+
+        if (level == 3 && road != null)
+            landmarks.Add(new RetroRouteStrip.Landmark("D5",
+                road.Progress(PrototypeRoad.Segment.Approach, road.Junction)));
+
+        routeStrip.SetRoute(landmarks);
+        return true;
     }
 
     private void ShowLevelTips()
@@ -136,6 +179,9 @@ public sealed class RetroGameUI : MonoBehaviour
             ShowState(state);
         }
 
+        if (player == null && Time.unscaledTime >= nextPlayerSearch)
+            FindPlayer();
+
         if (state == GameManager.GameState.Playing)
             ReleasePauseButton();
 
@@ -159,6 +205,7 @@ public sealed class RetroGameUI : MonoBehaviour
         UpdateEnergy(playing);
         UpdateObjective();
         UpdateProgress();
+        UpdateBadges(playing);
     }
 
     private void UpdateTimer(bool playing)
@@ -254,8 +301,7 @@ public sealed class RetroGameUI : MonoBehaviour
                 ? movement.ParkingRequested ? "D5 selected | Go right to the scooter" : "Right: LY3 | E or Down: select D5"
                 : manager.HasScooter ? "Riding scooter" : "On foot | D5 scooter optional";
         else if (level == 2)
-            status = energy == null ? "" : energy.IsSheltered ? "Sheltered - recovering energy"
-                : energy.IsRaining ? "Rain! Find shelter to recover faster" : "";
+            status = "Use the shelters to rest"; // rain and shelter have their own badges
         else
             status = "Reach the checkpoints in order";
 
@@ -269,14 +315,33 @@ public sealed class RetroGameUI : MonoBehaviour
             return;
 
         float fraction = manager.CurrentState == GameManager.GameState.Won ? 1f : RouteProgress();
-        progressFill.anchorMax = new Vector2(fraction, 1f);
-        SetText(progressText, $"ROUTE {Mathf.FloorToInt(fraction * 100f)}%");
+        routeStrip.SetProgress(fraction);
+    }
+
+    private void UpdateBadges(bool playing)
+    {
+        if (!playing || energy == null)
+            badges.Hide();
+        else
+            badges.Show(energy.IsRaining, energy.IsSheltered, energy.CurrentCondition, manager.HasScooter);
     }
 
     private float RouteProgress() =>
-        road != null && movement != null && energy != null
-            ? road.Progress(movement.Segment, energy.transform.position.x)
-            : 0f;
+        player == null ? 0f
+            : RouteFraction(player.position, movement != null ? movement.Segment : GuessSegment(player.position));
+
+    private float RouteFraction(Vector3 position, PrototypeRoad.Segment segment) =>
+        road != null ? road.Progress(segment, position.x)
+            : Mathf.InverseLerp(routeEnds.x, routeEnds.y, position.x);
+
+    // Level 3 splits at the junction: the exam road climbs, the parking road stays flat.
+    private PrototypeRoad.Segment GuessSegment(Vector3 position)
+    {
+        if (road == null || position.x <= road.Junction)
+            return PrototypeRoad.Segment.Approach;
+        float climb = road.Elevation(PrototypeRoad.Segment.Exam, position.x);
+        return position.y > climb * 0.5f ? PrototypeRoad.Segment.Exam : PrototypeRoad.Segment.Parking;
+    }
 
     // ---------- Pop-ups ----------
 
