@@ -31,10 +31,14 @@ public sealed class RetroLevelDirector : MonoBehaviour
     [SerializeField] private Vector2 durianInterval = new Vector2(5f, 8.5f);
     [SerializeField] private float durianCost = 12f;
 
+    [Header("Geese under the bridge")]
+    [SerializeField] private Vector2 gooseRange = new Vector2(38f, 62f);
+    [SerializeField] private Vector2 honkInterval = new Vector2(4f, 8f);
+
     private Camera view;
     private PlayerEnergy energy;
     private SpriteRenderer playerSprite;
-    private float nextScooter, nextDurian;
+    private float nextScooter, nextDurian, nextHonk;
     private Coroutine flash, venom;
 
     public Vector2 Lanes => lanes;
@@ -71,6 +75,14 @@ public sealed class RetroLevelDirector : MonoBehaviour
         {
             nextScooter = Random.Range(scooterInterval.x, scooterInterval.y);
             StartCoroutine(Scooter());
+        }
+
+        nextHonk -= Time.deltaTime;
+        float x = player.transform.position.x;
+        if (nextHonk <= 0f && x > gooseRange.x && x < gooseRange.y)
+        {
+            nextHonk = Random.Range(honkInterval.x, honkInterval.y);
+            RetroAudio.Play(RetroAudio.GooseHonk);
         }
 
         nextDurian -= Time.deltaTime;
@@ -216,7 +228,7 @@ public sealed class RetroLevelDirector : MonoBehaviour
         var signSprite = sign.AddComponent<SpriteRenderer>();
         signSprite.sprite = warning;
         signSprite.sortingOrder = 290;
-        RetroAudio.Play(RetroAudio.Select);
+        RetroAudio.Play(RetroAudio.ScooterBell);
         float t = 0f;
         while (t < 1.1f)
         {

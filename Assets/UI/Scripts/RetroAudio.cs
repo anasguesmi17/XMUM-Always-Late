@@ -12,15 +12,19 @@ public sealed class RetroAudio : MonoBehaviour
     // Sound effect names.
     public const string Select = "Select", Press = "Press", Back = "Back", Pop = "Pop", Coin = "Coin",
         Warning = "Warning", Alarm = "Alarm", Type = "Type", Pause = "Pause", Win = "Win", Lose = "Lose",
-        Victory = "Victory", Collapse = "Collapse", Whoosh = "Whoosh";
+        Victory = "Victory", Collapse = "Collapse", Whoosh = "Whoosh", RainAmbience = "Rain Ambience",
+        ScooterBell = "Scooter Bell", GooseHonk = "Goose Honk", PuddleSplash = "Puddle Splash";
 
-    private const string MenuMusic = "Music Menu", LevelMusic = "Music Level";
+    private const string MenuMusic = "Music Menu", LevelMusic = "Music Level",
+        ExamMusic = "Music Exam";
 
     private static RetroAudio instance;
 
     private readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
     private AudioSource music;
     private AudioSource effects;
+    private AudioSource rain;
+    private float rainLevel;
     private float duck = 1f;
     private float lastSelect;
 
@@ -62,6 +66,9 @@ public sealed class RetroAudio : MonoBehaviour
 
     public static void StopMusic() => Ensure().music.Stop();
 
+    // Background rain, 0 = silent, 1 = standing in it. It fades smoothly between levels.
+    public static void SetRain(float level) => Ensure().rainLevel = Mathf.Clamp01(level);
+
     // ---------- Lifetime ----------
 
     private void Awake()
@@ -71,6 +78,10 @@ public sealed class RetroAudio : MonoBehaviour
         music.playOnAwake = false;
         effects = gameObject.AddComponent<AudioSource>();
         effects.playOnAwake = false;
+        rain = gameObject.AddComponent<AudioSource>();
+        rain.loop = true;
+        rain.playOnAwake = false;
+        rain.volume = 0f;
 
         RetroButton.AnySelected += OnButtonSelected;
         RetroButton.AnyPressed += OnButtonPressed;
@@ -87,16 +98,39 @@ public sealed class RetroAudio : MonoBehaviour
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
+    private void Update()
+    {
+        if (rainLevel <= 0f && !rain.isPlaying)
+            return;
+
+        if (!rain.isPlaying)
+        {
+            rain.clip = Clip(RainAmbience);
+            if (rain.clip == null)
+            {
+                rainLevel = 0f;
+                return;
+            }
+
+            rain.Play();
+        }
+
+        rain.volume = Mathf.MoveTowards(rain.volume, rainLevel * GameSettings.SfxVolume, Time.unscaledDeltaTime * 1.5f);
+        if (rainLevel <= 0f && rain.volume <= 0f)
+            rain.Stop();
+    }
+
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         duck = 1f;
+        rainLevel = 0f;
         music.pitch = 1f;
         ApplyVolume();
 
         if (scene.name == "MainMenu")
             PlayMusic(MenuMusic);
         else if (scene.name.StartsWith("Level"))
-            PlayMusic(LevelMusic, restart: true);
+            PlayMusic(scene.name == "Level3" ? ExamMusic : LevelMusic, restart: true);
         else
             music.Stop(); // the introduction has its own alarm sound
     }

@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEngine;
 
 // Tools > XMUM UI > Generate Retro Sounds
-// Synthesises every sound effect and both music loops as 8-bit style WAV files (square, triangle
+// Synthesises every sound effect and the three music loops as 8-bit style WAV files (square, triangle
 // and noise waves, like old game consoles). Everything is generated here, so there are no
 // downloaded files and no licences to credit.
 public static class RetroSoundGenerator
@@ -37,6 +37,15 @@ public static class RetroSoundGenerator
         Save(RetroAudio.Collapse, Mix(Tone(Wave.Square, 400, 70, 0.7f, 0.2f), Tone(Wave.Noise, 600, 100, 0.7f, 0.08f)));
         Save(RetroAudio.Alarm, Alarm());
 
+        // ----- World -----
+        Save(RetroAudio.RainAmbience, Rain(6f));
+        float[] ding = Mix(Bell(2093, 0.28f, 0.16f), Bell(3136, 0.28f, 0.08f));
+        Save(RetroAudio.ScooterBell, Join(Cut(ding, 0.11f), ding));
+        Save(RetroAudio.GooseHonk, Join(
+            Tone(Wave.Pulse, 300, 430, 0.05f, 0.2f), Tone(Wave.Pulse, 430, 290, 0.13f, 0.2f), new float[Rate / 14],
+            Tone(Wave.Pulse, 320, 460, 0.05f, 0.2f), Tone(Wave.Pulse, 460, 270, 0.2f, 0.2f)));
+        Save(RetroAudio.PuddleSplash, Mix(Fade(Tone(Wave.Noise, 7000, 900, 0.3f, 0.24f)), Fade(Tone(Wave.Triangle, 420, 110, 0.14f, 0.2f))));
+
         // ----- Jingles -----
         Save(RetroAudio.Win, Melody(0.09f, Wave.Square, 0.2f, 72, 76, 79, 84, -1, -1, 79, 84, -1, -1, -1, -1));
         Save(RetroAudio.Lose, Melody(0.2f, Wave.Square, 0.2f, 67, 66, 65, 64, -1, -1, -1, 0));
@@ -64,6 +73,17 @@ public static class RetroSoundGenerator
                 78, -1, 74, -1, 69, -1, 74, 78,   75, -1, 78, -1, 83, -1, -1, -1,
             },
             roots: new[] { 40, 36, 38, 35, 40, 36, 38, 35 }, drums: true));
+
+        // Level 3: faster and in a minor key, for the last ride to the exam.
+        Save("Music Exam", Song(176,
+            lead: new[]
+            {
+                69, 69, 72, 69, 76, -1, 74, 72,   69, 69, 72, 69, 77, -1, 76, 74,
+                67, 67, 71, 67, 74, -1, 72, 71,   68, -1, 71, -1, 76, -1, 80, -1,
+                81, -1, 76, 72, 81, -1, 79, 76,   77, -1, 72, 69, 77, -1, 76, 72,
+                74, 74, 77, 74, 81, -1, 79, 77,   76, -1, 80, -1, 83, -1, 80, 76,
+            },
+            roots: new[] { 45, 41, 43, 40, 45, 41, 38, 40 }, drums: true));
 
         AssetDatabase.Refresh();
         Debug.Log("Retro sounds generated in " + Folder);
@@ -127,6 +147,64 @@ public static class RetroSoundGenerator
         }
 
         return Join(parts.ToArray());
+    }
+
+    // Steady rain: soft hiss plus random droplets. The end is blended into the start, so it loops without a click.
+    private static float[] Rain(float seconds)
+    {
+        int count = Mathf.RoundToInt(seconds * Rate);
+        int blend = Rate / 2;
+        var random = new System.Random(305);
+        var raw = new float[count + blend];
+        float soft = 0f, deep = 0f;
+        for (int i = 0; i < raw.Length; i++)
+        {
+            float noise = (float)random.NextDouble() * 2f - 1f;
+            soft += (noise - soft) * 0.35f;
+            deep += (noise - deep) * 0.04f;
+            raw[i] = soft * 0.1f + deep * 0.22f;
+        }
+
+        var output = new float[count];
+        for (int i = 0; i < count; i++)
+        {
+            float k = i < blend ? i / (float)blend : 1f;
+            output[i] = i < blend ? raw[i] * Mathf.Sqrt(k) + raw[count + i] * Mathf.Sqrt(1f - k) : raw[i];
+        }
+
+        for (int drop = 0; drop < seconds * 14f; drop++)
+        {
+            float hz = random.Next(1400, 3200);
+            float[] plip = Fade(Tone(Wave.Triangle, hz, hz * 0.6f, 0.03f, 0.03f + (float)random.NextDouble() * 0.04f));
+            int start = random.Next(count);
+            for (int s = 0; s < plip.Length; s++)
+                output[(start + s) % count] += plip[s];
+        }
+
+        return output;
+    }
+
+    // A struck bell: a clean tone that rings out.
+    private static float[] Bell(float hz, float seconds, float volume) =>
+        Fade(Mix(Tone(Wave.Triangle, hz, hz, seconds, volume), Tone(Wave.Square, hz * 2f, hz * 2f, seconds, volume * 0.15f)));
+
+    private static float[] Fade(float[] samples)
+    {
+        for (int i = 0; i < samples.Length; i++)
+        {
+            float left = 1f - i / (float)samples.Length;
+            samples[i] *= left * left;
+        }
+
+        return samples;
+    }
+
+    private static float[] Cut(float[] samples, float seconds)
+    {
+        var part = new float[Mathf.Min(samples.Length, Mathf.RoundToInt(seconds * Rate))];
+        for (int i = 0; i < part.Length; i++)
+            part[i] = samples[i] * Mathf.Min(1f, (part.Length - i) / 60f);
+        return part;
     }
 
     // Notes as MIDI numbers, one per step: 0 = rest, -1 = hold the previous note.

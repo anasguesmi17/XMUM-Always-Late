@@ -279,6 +279,9 @@ public sealed class RetroGameUI : MonoBehaviour
                 Warn("RAIN! FIND A SHELTER!", false);
             wasRaining = energy.IsRaining;
         }
+
+        // Rain sounds muffled under a shelter and quiet while paused.
+        RetroAudio.SetRain(!energy.IsRaining ? 0f : !playing ? 0.2f : energy.IsSheltered ? 0.45f : 1f);
     }
 
     // Same route hints as the prototype HUD, so no gameplay information is lost.
@@ -358,7 +361,7 @@ public sealed class RetroGameUI : MonoBehaviour
         }
         else if (message.Contains("COLLECTED"))
         {
-            RetroAudio.Play(RetroAudio.Coin);
+            RetroAudio.Play(message.Contains("SCOOTER") ? RetroAudio.ScooterBell : RetroAudio.Coin);
             toast.Show(message + "!", RetroPalette.Green, RetroPalette.Ink, true);
         }
         else
@@ -423,10 +426,12 @@ public sealed class RetroGameUI : MonoBehaviour
                 break;
             case GameManager.GameState.Won:
                 RetroAudio.StopMusic();
+                RetroAudio.SetRain(0f);
                 RetroAudio.Play(finished ? RetroAudio.Victory : RetroAudio.Win);
                 break;
             case GameManager.GameState.Lost:
                 RetroAudio.StopMusic();
+                RetroAudio.SetRain(0f);
                 RetroAudio.Play(RetroAudio.Lose);
                 break;
         }
