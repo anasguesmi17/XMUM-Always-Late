@@ -49,8 +49,28 @@ public static class PlayerRuntimeInstaller
         animation.Configure(library);
 
         // Added last: its Awake finds the animation controller and switches TestPlayerMovement off.
-        player.AddComponent<PlayerController>();
+        PlayerController controller = player.AddComponent<PlayerController>();
+        StartAtScooterIfRequested(controller);
         Debug.Log($"[XMUM Player] Member 2 player installed on '{player.name}' in {player.scene.name} " +
                   $"(Animator: {(library.body != null ? library.body.name : "none")}).");
+    }
+
+    public const string StartAtScooterKey = "XMUMPlayer.StartAtScooter";
+
+    /// <summary>Editor-only test shortcut: start Level 3 right beside the D5 parking scooter.</summary>
+    private static void StartAtScooterIfRequested(PlayerController controller)
+    {
+#if UNITY_EDITOR
+        if (!UnityEditor.SessionState.GetBool(StartAtScooterKey, false))
+            return;
+        UnityEditor.SessionState.SetBool(StartAtScooterKey, false);
+
+        PrototypeScooter scooter = Object.FindObjectOfType<PrototypeScooter>();
+        if (scooter == null)
+            return;
+        Vector3 spot = scooter.transform.position;
+        controller.PlaceOnRoad(new Vector2(spot.x - 0.5f, spot.y), PrototypeRoad.Segment.Parking);
+        Debug.Log("[XMUM Player] Test start: at the D5 scooter - the student hops on and rides (walk right to drive).");
+#endif
     }
 }

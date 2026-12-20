@@ -285,6 +285,19 @@ public sealed class PlayerController : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Testing helper: puts the student at a point on the road and segment
+    /// (used by Tools > XMUM Player > Play Level 3 at D5 Scooter).
+    /// </summary>
+    public void PlaceOnRoad(Vector2 position, PrototypeRoad.Segment onSegment)
+    {
+        segment = onSegment;
+        parkingRequested = onSegment == PrototypeRoad.Segment.Parking;
+        body.position = position;
+        transform.position = position;
+        Mirror();
+    }
+
     /// <summary>Mounts the e-scooter through the GameManager so GameManager.HasScooter becomes true.</summary>
     public bool TryMountScooter()
     {

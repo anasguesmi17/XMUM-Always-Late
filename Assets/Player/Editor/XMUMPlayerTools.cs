@@ -195,7 +195,14 @@ public static class XMUMPlayerTools
     [MenuItem("Tools/XMUM Player/Play Level 1", false, 100)] private static void PlayLevel1() => PlayScene("Assets/Scenes/Level1.unity");
     [MenuItem("Tools/XMUM Player/Play Level 2", false, 101)] private static void PlayLevel2() => PlayScene("Assets/Scenes/Level2.unity");
     [MenuItem("Tools/XMUM Player/Play Level 3", false, 102)] private static void PlayLevel3() => PlayScene("Assets/Scenes/Level3.unity");
-    [MenuItem("Tools/XMUM Player/Play Player Test", false, 103)] private static void PlayTest() => PlayScene(TestScenePath);
+    [MenuItem("Tools/XMUM Player/Play Level 3 at D5 Scooter", false, 103)]
+    private static void PlayLevel3Scooter()
+    {
+        SessionState.SetBool(PlayerRuntimeInstaller.StartAtScooterKey, true);
+        PlayScene("Assets/Scenes/Level3.unity");
+    }
+
+    [MenuItem("Tools/XMUM Player/Play Player Test", false, 104)] private static void PlayTest() => PlayScene(TestScenePath);
 
     /// <summary>Opens a scene (without saving anything else) and enters Play mode - quick level check.</summary>
     private static void PlayScene(string path)
