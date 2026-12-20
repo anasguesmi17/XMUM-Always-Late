@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-// Counts the easter eggs found on the main menu (remembered between sessions), shows the speech bubble,
+// Counts the easter eggs found on the main menu (remembered between sessions), shows what they say in the bottom bar,
 // and listens for the classic cheat code: up up down down left right left right B A = monkey stampede!
 public sealed class RetroMenuSecrets : MonoBehaviour
 {
@@ -21,22 +21,24 @@ public sealed class RetroMenuSecrets : MonoBehaviour
     };
 
     [SerializeField] private RetroMenuScene scene;
-    [SerializeField] private RectTransform bubble;
-    [SerializeField] private TMP_Text bubbleText, counter;
+    [SerializeField] private RectTransform marker;          // small "!" above the thing that was clicked
+    [SerializeField] private TMP_Text hint, counter;
     [SerializeField] private RectTransform stampede;        // a row of monkeys parked off-screen
     [SerializeField] private int total = 7;
 
     private readonly HashSet<string> found = new HashSet<string>();
     private readonly List<KeyCode> recentKeys = new List<KeyCode>();
-    private float bubbleUntil;
+    private string controls;
+    private float talkUntil;
+    private bool talking;
     private bool running;
 
-    public void Configure(RetroMenuScene menuScene, RectTransform speech, TMP_Text speechText, TMP_Text counterText,
+    public void Configure(RetroMenuScene menuScene, RectTransform mark, TMP_Text hintText, TMP_Text counterText,
         RectTransform monkeys, int secretCount)
     {
         scene = menuScene;
-        bubble = speech;
-        bubbleText = speechText;
+        marker = mark;
+        hint = hintText;
         counter = counterText;
         stampede = monkeys;
         total = secretCount;
@@ -47,7 +49,8 @@ public sealed class RetroMenuSecrets : MonoBehaviour
         foreach (string id in PlayerPrefs.GetString(SaveKey, "").Split(','))
             if (id.Length > 0)
                 found.Add(id);
-        bubble.gameObject.SetActive(false);
+        controls = hint.text;
+        marker.gameObject.SetActive(false);
         stampede.gameObject.SetActive(false);
         ShowCount();
     }
@@ -79,29 +82,39 @@ public sealed class RetroMenuSecrets : MonoBehaviour
     {
         if (string.IsNullOrEmpty(line))
             return;
-        bubbleText.text = line;
-        bubble.gameObject.SetActive(false);                 // re-enabling replays the pop-in animation
-        bubble.gameObject.SetActive(true);
+        hint.text = line;
+        hint.color = RetroPalette.Yellow;
+        talking = true;
+        talkUntil = Time.unscaledTime + 2.6f;
 
-        // Above the speaker, or below when there is no room, and always fully on screen.
+        // A small mark above what was clicked, or below it when there is no room.
+        marker.gameObject.SetActive(false);                 // re-enabling replays the pop-in animation
+        marker.gameObject.SetActive(true);
         var corners = new Vector3[4];
         speaker.GetWorldCorners(corners);
-        var area = (RectTransform)bubble.parent;
+        var area = (RectTransform)marker.parent;
         Vector2 top = area.InverseTransformPoint((corners[1] + corners[2]) * 0.5f);
         Vector2 bottom = area.InverseTransformPoint((corners[0] + corners[3]) * 0.5f);
-        Vector2 half = bubble.sizeDelta * 0.5f;
+        float half = marker.sizeDelta.y * 0.5f;
         Rect room = area.rect;
-        float y = top.y + half.y + 14f;
-        if (y + half.y > room.yMax - 10f)
-            y = bottom.y - half.y - 14f;
-        bubble.anchoredPosition = new Vector2(Mathf.Clamp(top.x, room.xMin + half.x + 20f, room.xMax - half.x - 20f), y);
-        bubbleUntil = Time.unscaledTime + 2.6f;
+        float y = top.y + half + 8f;
+        if (y + half > room.yMax - 10f)
+            y = bottom.y - half - 12f;
+        marker.anchoredPosition = new Vector2(Mathf.Clamp(top.x, room.xMin + 44f, room.xMax - 44f), y);
+    }
+
+    private void StopTalking()
+    {
+        talking = false;
+        hint.text = controls;
+        hint.color = RetroPalette.Cream;
+        marker.gameObject.SetActive(false);
     }
 
     private void Update()
     {
-        if (bubble.gameObject.activeSelf && Time.unscaledTime > bubbleUntil)
-            bubble.gameObject.SetActive(false);
+        if (talking && Time.unscaledTime > talkUntil)
+            StopTalking();
 
         if (Input.anyKeyDown && CodeEntered())
             StartStampede();

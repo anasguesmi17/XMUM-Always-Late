@@ -549,7 +549,7 @@ public sealed partial class RetroPixelArt
         Label(decor, "Stall Sign", "PAYUNG RM10", new Vector2(107.5f, back + 0.6f), 0.7f, RetroPalette.Ink, OrderBehindTrees + 3, 2.7f, font);
 
         Prop(decor, "Finish Banner", common.Banner, 160f, back, OrderBehindTrees + 2);
-        Label(decor, "Banner Text", "A5 THIS WAY!\nRUN, DON'T SLIP", new Vector2(160f, back + 1.75f), 0.7f, RetroPalette.Cream, OrderBehindTrees + 3, 6.6f, font);
+        Label(decor, "Banner Text", "A5 THIS WAY!\nRUN, DON'T SLIP", new Vector2(160f, back + 1.75f), 0.6f, RetroPalette.Cream, OrderBehindTrees + 3, 6.6f, font);
         foreach (float x in new[] { 69.5f, 115.5f, 164.8f })
             Prop(decor, "Wet Floor Sign", art.WetSign, x, 0.62f, OrderFootpath + 1);
         Prop(decor, "Monkey Warning Sign", common.MonkeySign, 29.3f, back, OrderFootpath + 2);

@@ -15,7 +15,7 @@ public static class RetroMenuSceneBuilder
     private static List<CanvasGroup> night;
 
     public static RetroMenuScene Build(Transform parent, RetroUIKit kit, RetroMenuSecrets secrets,
-        TMP_Text clock, TMP_Text clockNote, RectTransform bubble, TMP_Text bubbleText)
+        TMP_Text clock, TMP_Text clockNote, RectTransform marker)
     {
         RetroPixelArt.MenuArt art = RetroPixelArt.LoadMenuArt();
         RetroPixelArt characters = RetroPixelArt.Load();
@@ -58,7 +58,7 @@ public static class RetroMenuSceneBuilder
         Run(plane, new[] { art.Plane }, 1f, 62f, 900f);
         Image banner = kit.Panel(plane.transform, "Plane Banner", new Vector2(-250, 0), new Vector2(350, 42), RetroPalette.Cream, 0f);
         kit.Body(banner.transform, "Plane Text", "SWE305 EXAM TODAY 8:00 AM!", 28, RetroPalette.Ink, Vector2.zero, new Vector2(340, 40));
-        Secret(plane, "plane", "Whoosh", "EVEN THE SKY KNOWS ABOUT THE EXAM", "NEXT STOP: KLIA. TAKE ME WITH YOU");
+        Secret(plane, "plane", "Whoosh", "EVEN THE SKY KNOWS ABOUT THE EXAM", "NEXT STOP: KLIA!");
 
         for (int i = 0; i < 4; i++)
         {
@@ -73,10 +73,10 @@ public static class RetroMenuSceneBuilder
         RetroMenuScene.Layer buildings = Layer(background, "Campus Buildings", art.Buildings, 104, 0.5f);
         layers.Add(buildings);
         Image tower = Hotspot(buildings.root, "Tower Window", 192, 60, 150, 60);
-        Secret(tower, "tower", "Type", new[] { "A1 TOWER: 8:00 EXAM ON THE TOP FLOOR", "THE LIFT IS FULL. OF COURSE" },
-            new[] { "WHO IS STILL CODING AT MIDNIGHT?", "ONE LIGHT ON: THE FINAL YEAR PROJECT" });
+        Secret(tower, "tower", "Type", new[] { "8:00 EXAM. TOP FLOOR. LIFT IS FULL." },
+            new[] { "WHO IS STILL CODING AT MIDNIGHT?" });
         Image canteen = Hotspot(buildings.root, "D6 Canteen", 377, 4, 160, 60);
-        Secret(canteen, "d6", "Coin", "D6: ONE MORE NASI LEMAK, THEN CLASS", "THE QUEUE IS LONGER THAN THE LECTURE");
+        Secret(canteen, "d6", "Coin", "ONE MORE NASI LEMAK, THEN CLASS");
 
         // ----- Entrance plaza -----
         RetroMenuScene.Layer plaza = Layer(background, "Entrance Plaza", art.Plaza, 78, 0.78f);
@@ -96,12 +96,12 @@ public static class RetroMenuSceneBuilder
         for (int i = 0; i < jets.Length; i++)
             Run(Actor(plaza.root, "Fountain Jet " + (i + 1), art.Jet[i % 3], jets[i], 12), art.Jet, 0.1f + i * 0.01f, 0f, 0f);
         Image fountain = Hotspot(plaza.root, "Fountain", 90, 0, 190, 50);
-        Secret(fountain, "fountain", "Coin", "YOU TOSS A COIN. WISH: FIVE MORE MINUTES", "SPLASH! WISH NOT GRANTED", "THAT WAS YOUR BUS MONEY");
+        Secret(fountain, "fountain", "Coin", "YOU WISH FOR FIVE MORE MINUTES", "THAT WAS YOUR BUS MONEY");
 
         Image cat = Actor(plaza.root, "Gate Cat", art.Cat, -34, 68);
-        Secret(cat, "cat", "Select", new[] { "MEOW. (YOU ARE LATE)", "PURRR..." }, new[] { "ZZZ..." });
+        Secret(cat, "cat", "Select", new[] { "MEOW. (YOU ARE LATE)" }, new[] { "ZZZ..." });
         Image monkey = Actor(plaza.root, "Gate Monkey", art.MonkeySit, 224, 68);
-        Secret(monkey, "monkey", "Pop", "OOK! NICE LECTURE NOTES YOU HAVE THERE", "OOK OOK! (GIVE BANANA)");
+        Secret(monkey, "monkey", "Pop", "OOK! NICE LECTURE NOTES");
 
         // Students crossing the plaza in both directions.
         (float x, float y, float speed)[] walks = { (-260, 1, 46f), (-60, -1, -38f), (140, 0, 52f), (300, -2, -44f) };
@@ -134,7 +134,7 @@ public static class RetroMenuSceneBuilder
         Run(Actor(road.root, "Scooter", characters.Scooter[0], 420, 34), characters.Scooter, 0.1f, -420f, 500f);
         Image lizard = Actor(road.root, "Lizard", characters.Lizard[0], 120, 21);
         Run(lizard, characters.Lizard, 0.25f, 34f, -250f);
-        Secret(lizard, "lizard", "Whoosh", "MONITOR LIZARD: I WAS HERE BEFORE THE UNI", "*SLOW BLINK*");
+        Secret(lizard, "lizard", "Whoosh", "I WAS HERE BEFORE THE UNI");
 
         // The hero of the game, forever late, with the monkey that stole the notes right behind.
         Run(Actor(road.root, "Running Student", characters.StudentRun[0], -40, 29), characters.StudentRun, 0.1f, 190f, 60f);
@@ -150,20 +150,20 @@ public static class RetroMenuSceneBuilder
             Run(one, characters.MonkeyRun, 0.07f + i % 3 * 0.015f, 0f, 0f);
         }
 
-        TextMeshProUGUI counter = HintStrip(background, kit);
+        (TMP_Text counter, TMP_Text hint) = HintStrip(background, kit);
 
         // ----- The alarm clock changes the time of day -----
         Image badge = clock.transform.parent.GetComponent<Image>();
         badge.raycastTarget = true;
-        Secret(badge, "clock", "Alarm", true, "TIME FLIES WHEN YOU ARE LATE", "SNOOZE... SNOOZE...");
+        Secret(badge, "clock", "Alarm", true, "TIME FLIES WHEN YOU ARE LATE");
 
         scene.Configure(layers.ToArray(), actors.ToArray(), night.ToArray(), sun, moon, clock, clockNote);
-        secrets.Configure(scene, bubble, bubbleText, counter, stampede, SecretCount + 1);
+        secrets.Configure(scene, marker, hint, counter, stampede, SecretCount + 1);
         return scene;
     }
 
     // Dark strip along the bottom with the controls hint and the secrets counter.
-    private static TextMeshProUGUI HintStrip(Transform background, RetroUIKit kit)
+    private static (TMP_Text counter, TMP_Text hint) HintStrip(Transform background, RetroUIKit kit)
     {
         RectTransform strip = RetroUIKit.Node("Hint Strip", background);
         strip.anchorMin = new Vector2(0, 0);
@@ -174,7 +174,7 @@ public static class RetroMenuSceneBuilder
         Image shade = strip.gameObject.AddComponent<Image>();
         shade.color = RetroPalette.Hex(0x1B1B2F, 0.88f);
         shade.raycastTarget = false;
-        kit.Body(strip, "Controls Hint", "ARROWS / MOUSE: CHOOSE      ENTER / CLICK: SELECT      ESC: BACK", 32,
+        TextMeshProUGUI hint = kit.Body(strip, "Controls Hint", "ARROWS / MOUSE: CHOOSE      ENTER / CLICK: SELECT      ESC: BACK", 32,
             RetroPalette.Cream, Vector2.zero, new Vector2(1100, 56));
         TextMeshProUGUI version = kit.Body(strip, "Course Tag", "SWE305 - XMUM 2026", 28, RetroPalette.Yellow,
             Vector2.zero, new Vector2(300, 56), TextAlignmentOptions.Right);
@@ -182,7 +182,7 @@ public static class RetroMenuSceneBuilder
         TextMeshProUGUI counter = kit.Body(strip, "Secrets Counter", "SECRETS 0/9", 28, RetroPalette.Yellow,
             Vector2.zero, new Vector2(300, 56), TextAlignmentOptions.Left);
         RetroUIKit.Place(counter.rectTransform, new Vector2(0, 0.5f), new Vector2(24, 0), new Vector2(300, 56));
-        return counter;
+        return (counter, hint);
     }
 
     // ---------- Building blocks ----------

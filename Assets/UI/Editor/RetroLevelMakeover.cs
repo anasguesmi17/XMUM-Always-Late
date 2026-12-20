@@ -678,14 +678,14 @@ public sealed partial class RetroPixelArt
             OrderBehindTrees + 3, 0.8f, font);
 
         // Library sign on A3 (the real A3 is the library).
-        Label(decor, "Library Sign", "LIBRARY", new Vector2(86f, 6.6f), 1.5f, RetroPalette.Ink, -17, 4f, font);
+        Label(decor, "Library Sign", "LIBRARY", new Vector2(89.3f, 6.6f), 1.1f, RetroPalette.Cream, -17, 4f, font);
 
         // Founder's statue and the university motto near A1.
         Prop(decor, "Founder Statue", art.Statue, 142.5f, back, OrderBehindTrees + 2);
         Label(decor, "Statue Plaque", "TAN KAH KEE", new Vector2(142.5f, back + 0.7f), 0.55f, RetroPalette.Hex(0xE8C86A),
             OrderBehindTrees + 3, 1.6f, font);
         Prop(decor, "Motto Banner", art.Banner, 153f, back, OrderBehindTrees + 2);
-        Label(decor, "Motto", "PURSUE EXCELLENCE\nSTRIVE FOR PERFECTION", new Vector2(153f, back + 1.75f), 0.95f,
+        Label(decor, "Motto", "PURSUE EXCELLENCE\nSTRIVE FOR PERFECTION", new Vector2(153f, back + 1.75f), 0.72f,
             RetroPalette.Cream, OrderBehindTrees + 3, 6.6f, font);
 
         // Monkeys watching from the rooftops.

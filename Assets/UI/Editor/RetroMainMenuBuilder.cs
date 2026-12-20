@@ -172,12 +172,13 @@ public static class RetroMainMenuBuilder
             panel.SetActive(false);
 
         // ----- Living campus background and its secrets -----
-        Image bubble = kit.Panel(root.transform, "Speech Bubble", Vector2.zero, new Vector2(720, 84), RetroPalette.Cream, 8f);
-        bubble.raycastTarget = false;
-        bubble.gameObject.AddComponent<RetroPanelPop>();
-        TextMeshProUGUI speech = kit.Body(bubble.transform, "Speech", "...", 38, RetroPalette.Ink, new Vector2(0, 2), new Vector2(700, 78));
+        // A tiny "!" shows what was clicked; the words go in the bottom bar, so they never cover the campus.
+        Image marker = kit.Panel(root.transform, "Secret Marker", Vector2.zero, new Vector2(48, 48), RetroPalette.Yellow, 5f);
+        marker.gameObject.AddComponent<RetroPanelPop>();
+        kit.Body(marker.transform, "Mark", "!", 40, RetroPalette.Ink, new Vector2(0, 2), new Vector2(48, 48));
+        marker.gameObject.SetActive(false);
         RetroMenuSceneBuilder.Build(root.transform, kit, root.AddComponent<RetroMenuSecrets>(), time, note,
-            bubble.rectTransform, speech);
+            marker.rectTransform);
 
         return root;
     }
