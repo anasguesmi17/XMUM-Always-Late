@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14f828e0805014accbbcd1946b8d34df, type: 3}
+  m_Name: XMUMPlayerArt
+  m_EditorClassIdentifier: 
+  version: 2
+  installInLevels: 1
+  body: {fileID: 9100000, guid: f48920fb04566499f87714bbd9e091c2, type: 2}
+  stars: {fileID: 9100000, guid: 38e3b32ee76b8465d8dd61d99c06c4ea, type: 2}
+  sweat: {fileID: 9100000, guid: 06edc4f47441d4923a73486ae70ccfe8, type: 2}
+  breath: {fileID: 9100000, guid: ee4cbf3a942c14709940c550fd90110f, type: 2}
+  wind: {fileID: 9100000, guid: 62b05df09b93749e1943f8c181aac444, type: 2}
+  idle:
+  - {fileID: 21300000, guid: 178e862cbb8f4f1490604dac786b5902, type: 3}
+  - {fileID: 21300000, guid: 51251ddd9f1647bf8980dd168c0499a4, type: 3}
+  run:
+  - {fileID: 21300000, guid: 06cb48205eac48319779c45b6c7f86e5, type: 3}
+  - {fileID: 21300000, guid: cb5a3e6f3d6b42109674dec7e9ab0553, type: 3}
+  - {fileID: 21300000, guid: 26bab6cafc054d13aea53596ff5da941, type: 3}
+  - {fileID: 21300000, guid: 2999c40ce83d41668d273d01f7ffff22, type: 3}
+  sprint:
+  - {fileID: 21300000, guid: 53fb9c1a382849328f23546101b4bc42, type: 3}
+  - {fileID: 21300000, guid: ca6ca58871524c099196cebef7c4d421, type: 3}
+  - {fileID: 21300000, guid: 9379511cc15c4ecaae2f190b1b838275, type: 3}
+  - {fileID: 21300000, guid: b02300533ca84227a7e689fae48c6c11, type: 3}
+  breathing:
+  - {fileID: 21300000, guid: f205efdbc7c84641934c76d4c0de90c2, type: 3}
+  - {fileID: 21300000, guid: 741c712c83d545d7b501c825bdbbc1d1, type: 3}
+  dizzy:
+  - {fileID: 21300000, guid: 3b9cf87a3ff0408ab2bc449a65d43a28, type: 3}
+  - {fileID: 21300000, guid: bd26566872a84c669a9887c955c318f6, type: 3}
+  collapsed:
+  - {fileID: 21300000, guid: 45a2e9b924a649a4aa6e8380e82cf60b, type: 3}
+  - {fileID: 21300000, guid: 02e95c7ee51f4f5eb167642c31ad7fc2, type: 3}
+  riding:
+  - {fileID: 21300000, guid: 1bfc5c4022b34d869c288b44c0bef8f9, type: 3}
+  - {fileID: 21300000, guid: 3c434ccc08b34af1b7a14fd9eed55878, type: 3}
+  starsFrames:
+  - {fileID: 21300000, guid: b5c9b14888864f9a8ffdcdb88d5ad1d2, type: 3}
+  - {fileID: 21300000, guid: 0c65c4742960432683afde49897078b9, type: 3}
+  - {fileID: 21300000, guid: 3153b286eef941869f70fc4150ed1eed, type: 3}
+  sweatFrames:
+  - {fileID: 21300000, guid: f09b71365a6d4f99832cb211920253fa, type: 3}
+  - {fileID: 21300000, guid: 1f51bd805fb2444eacb6056f755570b1, type: 3}
+  breathFrames:
+  - {fileID: 21300000, guid: 10b26ff94227452ea75c936192b957b9, type: 3}
+  - {fileID: 21300000, guid: 4079a0937cb2430e9bdfd1815e2ae7a7, type: 3}
+  - {fileID: 21300000, guid: a4876a9c5a054cb083dab593458e4bfd, type: 3}
+  windFrames:
+  - {fileID: 21300000, guid: 01aecf394c4542368e286b9367159ff3, type: 3}
+  - {fileID: 21300000, guid: fa14f7c2f0b04d72bec307eee5778ed4, type: 3}

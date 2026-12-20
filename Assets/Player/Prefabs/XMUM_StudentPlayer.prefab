@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7378161494165898817}
   - component: {fileID: 4606791102235431452}
+  - component: {fileID: 1029842362705737179}
   m_Layer: 0
   m_Name: FX_DizzyStars
   m_TagString: Untagged
@@ -84,6 +85,27 @@ SpriteRenderer:
   m_WasSpriteAssigned: 0
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!95 &1029842362705737179
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2658835391624564559}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 38e3b32ee76b8465d8dd61d99c06c4ea, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &3408646762476039111
 GameObject:
   m_ObjectHideFlags: 0
@@ -101,6 +123,7 @@ GameObject:
   - component: {fileID: 8091315843679838516}
   - component: {fileID: 2512669384188070771}
   - component: {fileID: 2552413956831945952}
+  - component: {fileID: 1579192964183201897}
   m_Layer: 0
   m_Name: XMUM_StudentPlayer
   m_TagString: Player
@@ -346,6 +369,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 30cba3e7a8d04d6ab5907749cdf01553, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  animator: {fileID: 1579192964183201897}
   idle:
     frames:
     - {fileID: 21300000, guid: 178e862cbb8f4f1490604dac786b5902, type: 3}
@@ -414,6 +438,27 @@ MonoBehaviour:
   hitColor: {r: 1, g: 0.35, b: 0.35, a: 1}
   solidFlashTime: 0.12
   blinkInterval: 0.08
+--- !u!95 &1579192964183201897
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3408646762476039111}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: f48920fb04566499f87714bbd9e091c2, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &5114935267820682070
 GameObject:
   m_ObjectHideFlags: 0
@@ -424,6 +469,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7842163232462202589}
   - component: {fileID: 1468171538241862890}
+  - component: {fileID: 7910779959878442357}
   m_Layer: 0
   m_Name: FX_Sweat
   m_TagString: Untagged
@@ -498,6 +544,27 @@ SpriteRenderer:
   m_WasSpriteAssigned: 0
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!95 &7910779959878442357
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5114935267820682070}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 06edc4f47441d4923a73486ae70ccfe8, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &6301302087471969815
 GameObject:
   m_ObjectHideFlags: 0
@@ -508,6 +575,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5412305160176965432}
   - component: {fileID: 6533166937722387707}
+  - component: {fileID: 5715534217658071676}
   m_Layer: 0
   m_Name: FX_Wind
   m_TagString: Untagged
@@ -582,6 +650,27 @@ SpriteRenderer:
   m_WasSpriteAssigned: 0
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!95 &5715534217658071676
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6301302087471969815}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 62b05df09b93749e1943f8c181aac444, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &8434817111694754315
 GameObject:
   m_ObjectHideFlags: 0
@@ -592,6 +681,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6680655564414147143}
   - component: {fileID: 1244973166632989638}
+  - component: {fileID: 514871743359392653}
   m_Layer: 0
   m_Name: FX_Breath
   m_TagString: Untagged
@@ -666,3 +756,24 @@ SpriteRenderer:
   m_WasSpriteAssigned: 0
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!95 &514871743359392653
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8434817111694754315}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: ee4cbf3a942c14709940c550fd90110f, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
