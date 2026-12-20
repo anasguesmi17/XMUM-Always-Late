@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -10,7 +9,8 @@ using UnityEngine;
 ///  1. Build Student Player Prefab  -> Assets/Player/Prefabs/XMUM_StudentPlayer.prefab
 ///  2. Build Player Test Scene      -> Assets/Scenes/Testing/PlayerTest.unity (interactive demo)
 ///  3. Upgrade Player In Current Scene -> adds PlayerController + animation to the scene's
-///     TestPlayerMovement player (for Member 4 during level integration; does not save the scene).
+///     TestPlayerMovement player (optional: PlayerRuntimeInstaller already does this when a level loads).
+///  0. Build Animations (XMUMPlayerAnimationBuilder) -> Animator clips, controllers and the art library.
 /// </summary>
 public static class XMUMPlayerTools
 {
@@ -29,44 +29,47 @@ public static class XMUMPlayerTools
         Debug.Log("[XMUM Player] Building XMUM_StudentPlayer prefab...");
         FixSpriteImportSettings();
         EnsureFolder(Root + "/Prefabs");
+        PlayerArtLibrary library = Library();
 
-        var go = new GameObject("XMUM_StudentPlayer");
+        // Edit the existing prefab in place so scenes that reference it keep their links.
+        bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null;
+        GameObject go = exists ? PrefabUtility.LoadPrefabContents(PrefabPath) : new GameObject("XMUM_StudentPlayer");
         try
         {
             go.tag = "Player";
-            var renderer = go.AddComponent<SpriteRenderer>();
+            var renderer = Ensure<SpriteRenderer>(go);
             renderer.sprite = Load("Idle/Student_Idle_0");
             renderer.sortingOrder = 55;
 
-            var body = go.AddComponent<Rigidbody2D>();
+            var body = Ensure<Rigidbody2D>(go);
             body.bodyType = RigidbodyType2D.Dynamic;
             body.gravityScale = 0f;
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
             body.constraints = RigidbodyConstraints2D.FreezeRotation;
 
-            var box = go.AddComponent<BoxCollider2D>();
+            var box = Ensure<BoxCollider2D>(go);
             box.size = new Vector2(0.8f, 0.8f);
             box.offset = new Vector2(0f, 0.17f);
 
-            go.AddComponent<PlayerEnergy>();
-            go.AddComponent<ObjectivePlayer>();
+            Ensure<PlayerEnergy>(go);
+            Ensure<ObjectivePlayer>(go);
 
             // Compatibility layer for scripts that still look for TestPlayerMovement (HUD, hazards, traffic).
-            var legacy = go.AddComponent<TestPlayerMovement>();
+            var legacy = Ensure<TestPlayerMovement>(go);
             AssignLegacySprites(legacy);
             legacy.enabled = false;
 
-            go.AddComponent<PlayerController>();
-            var anim = go.AddComponent<PlayerAnimationController>();
-            AddOverlays(go, anim);
-            AssignClips(anim);
+            var anim = Ensure<PlayerAnimationController>(go);
+            anim.Configure(library);
+            Ensure<PlayerController>(go);
 
             PrefabUtility.SaveAsPrefabAsset(go, PrefabPath);
             Debug.Log($"[XMUM Player] Saved {PrefabPath}");
         }
         finally
         {
-            Object.DestroyImmediate(go);
+            if (exists) PrefabUtility.UnloadPrefabContents(go);
+            else Object.DestroyImmediate(go);
         }
     }
 
@@ -174,12 +177,11 @@ public static class XMUMPlayerTools
 
         GameObject go = legacy.gameObject;
         Undo.RegisterFullObjectHierarchyUndo(go, "Upgrade XMUM Player");
-        if (!go.TryGetComponent(out PlayerController _))
-            Undo.AddComponent<PlayerController>(go);
         if (!go.TryGetComponent(out PlayerAnimationController anim))
             anim = Undo.AddComponent<PlayerAnimationController>(go);
-        AddOverlays(go, anim);
-        AssignClips(anim);
+        anim.Configure(Library());
+        if (!go.TryGetComponent(out PlayerController _))
+            Undo.AddComponent<PlayerController>(go);
 
         Camera main = Camera.main;
         if (main != null && !main.TryGetComponent(out PlayerCameraController _))
@@ -190,9 +192,37 @@ public static class XMUMPlayerTools
         Debug.Log($"[XMUM Player] Upgraded '{go.name}' in {go.scene.name}. Review, then save the scene.");
     }
 
+    [MenuItem("Tools/XMUM Player/Play Level 1", false, 100)] private static void PlayLevel1() => PlayScene("Assets/Scenes/Level1.unity");
+    [MenuItem("Tools/XMUM Player/Play Level 2", false, 101)] private static void PlayLevel2() => PlayScene("Assets/Scenes/Level2.unity");
+    [MenuItem("Tools/XMUM Player/Play Level 3", false, 102)] private static void PlayLevel3() => PlayScene("Assets/Scenes/Level3.unity");
+    [MenuItem("Tools/XMUM Player/Play Player Test", false, 103)] private static void PlayTest() => PlayScene(TestScenePath);
+
+    /// <summary>Opens a scene (without saving anything else) and enters Play mode - quick level check.</summary>
+    private static void PlayScene(string path)
+    {
+        if (!EditorApplication.isPlaying)
+        {
+            EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            EditorApplication.isPlaying = true;
+            return;
+        }
+
+        // Leave Play mode first; open the scene once the editor is back in Edit mode.
+        void OnChange(PlayModeStateChange change)
+        {
+            if (change != PlayModeStateChange.EnteredEditMode)
+                return;
+            EditorApplication.playModeStateChanged -= OnChange;
+            PlayScene(path);
+        }
+
+        EditorApplication.playModeStateChanged += OnChange;
+        EditorApplication.isPlaying = false;
+    }
+
     // ------------------------------------------------------------------ helpers
 
-    private static void FixSpriteImportSettings()
+    public static void FixSpriteImportSettings()
     {
         foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Sprites }))
         {
@@ -220,60 +250,14 @@ public static class XMUMPlayerTools
     private static Sprite Load(string relative) =>
         AssetDatabase.LoadAssetAtPath<Sprite>($"{Sprites}/{relative}.png");
 
-    private static Sprite[] LoadFolder(string folder, string prefix) =>
-        AssetDatabase.FindAssets("t:Sprite", new[] { $"{Sprites}/{folder}" })
-            .Select(AssetDatabase.GUIDToAssetPath)
-            .Where(p => Path.GetFileName(p).StartsWith(prefix))
-            .OrderBy(p => p)
-            .Select(p => AssetDatabase.LoadAssetAtPath<Sprite>(p))
-            .Where(s => s != null)
-            .ToArray();
-
-    private static void AssignClips(PlayerAnimationController anim)
+    private static PlayerArtLibrary Library()
     {
-        var so = new SerializedObject(anim);
-        SetClip(so, "idle", LoadFolder("Idle", "Student_Idle"));
-        SetClip(so, "run", LoadFolder("Run", "Student_Run"));
-        SetClip(so, "sprint", LoadFolder("Sprint", "Student_Sprint"));
-        SetClip(so, "breathing", LoadFolder("Breathing", "Student_Breathing"));
-        SetClip(so, "dizzy", LoadFolder("Dizzy", "Student_Dizzy"));
-        SetClip(so, "collapsed", LoadFolder("Collapsed", "Student_Collapsed"));
-        SetClip(so, "riding", LoadFolder("Riding", "Student_Riding"));
-        SetClip(so, "stars", LoadFolder("Effects", "DizzyStars"));
-        SetClip(so, "sweat", LoadFolder("Effects", "Sweat"));
-        SetClip(so, "breath", LoadFolder("Effects", "Breath"));
-        SetClip(so, "wind", LoadFolder("Effects", "Wind"));
-        so.ApplyModifiedPropertiesWithoutUndo();
+        var library = AssetDatabase.LoadAssetAtPath<PlayerArtLibrary>(XMUMPlayerAnimationBuilder.LibraryPath);
+        return library != null && library.body != null ? library : XMUMPlayerAnimationBuilder.BuildAll();
     }
 
-    private static void SetClip(SerializedObject so, string clip, IReadOnlyList<Sprite> sprites)
-    {
-        SerializedProperty frames = so.FindProperty(clip).FindPropertyRelative("frames");
-        frames.arraySize = sprites.Count;
-        for (int i = 0; i < sprites.Count; i++)
-            frames.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
-    }
-
-    private static void AddOverlays(GameObject go, PlayerAnimationController anim)
-    {
-        var so = new SerializedObject(anim);
-        so.FindProperty("starsRenderer").objectReferenceValue = Child(go, "FX_DizzyStars");
-        so.FindProperty("sweatRenderer").objectReferenceValue = Child(go, "FX_Sweat");
-        so.FindProperty("breathRenderer").objectReferenceValue = Child(go, "FX_Breath");
-        so.FindProperty("windRenderer").objectReferenceValue = Child(go, "FX_Wind");
-        so.ApplyModifiedPropertiesWithoutUndo();
-    }
-
-    private static SpriteRenderer Child(GameObject parent, string name)
-    {
-        Transform existing = parent.transform.Find(name);
-        GameObject child = existing != null ? existing.gameObject : new GameObject(name);
-        child.transform.SetParent(parent.transform, false);
-        if (!child.TryGetComponent(out SpriteRenderer renderer))
-            renderer = child.AddComponent<SpriteRenderer>();
-        renderer.enabled = false;
-        return renderer;
-    }
+    private static T Ensure<T>(GameObject go) where T : Component =>
+        go.TryGetComponent(out T existing) ? existing : go.AddComponent<T>();
 
     private static void AssignLegacySprites(TestPlayerMovement legacy)
     {
