@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &68975909
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 68975910}
+  - component: {fileID: 68975915}
+  m_Layer: 0
+  m_Name: FallingDurian
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &68975910
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 68975909}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!114 &68975915
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 68975909}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: aca7ecf086a867e9f7cb1b01c7f8a27e, type: 3}
+  m_Name: 
+  durianSprite: {fileID: 21300000, guid: 323abcda69c77dcf0b48e050536d3230, type: 3}
+  shadowSprite: {fileID: 21300000, guid: edbfa2f09b0008c26c23b6d29138fa22, type: 3}
+  loopInPlace: 0
+  loopIntervalSeconds: 2.6
+  telegraphSeconds: 0.75
+  dropDurationSeconds: 0.22
+  dropStartHeight: 8.2
+  bounceDurationSeconds: 0.68
+  energyCost: 12
+  impactRadius: {x: 0.78, y: 0.52}
