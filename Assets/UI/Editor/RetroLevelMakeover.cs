@@ -427,31 +427,8 @@ public sealed partial class RetroPixelArt
             return;
         }
 
-        // Wider road: the player can use all three lanes.
-        SetField(road, "lanes", p => p.vector2Value = RetroLanes);
-
-        // Checkpoints must catch the player in every lane.
-        foreach (DestinationCheckpoint checkpoint in scene.GetRootGameObjects()
-                     .SelectMany(r => r.GetComponentsInChildren<DestinationCheckpoint>(true)))
-            foreach (BoxCollider2D lane in checkpoint.GetComponents<BoxCollider2D>())
-            {
-                lane.size = new Vector2(lane.size.x, 4.6f);
-                lane.offset = new Vector2(lane.offset.x, -0.75f);
-                Record(lane);
-            }
-
+        WidenRoad(scene, road, new Vector2(34f, 67f));                             // the river is at 34-67
         ApplySettings(manager);
-
-        // Front planting moves down to the bottom of the screen so it never hides the lowest lane.
-        foreach (SpriteRenderer plant in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<SpriteRenderer>(true)))
-            if (plant.sprite != null && plant.sprite.name == "Shrub" && plant.sortingOrder >= 100)
-            {
-                // No hedges floating over the river under the bridge.
-                plant.enabled = !(plant.transform.position.x > 34f && plant.transform.position.x < 67f);
-                Vector3 position = plant.transform.position;
-                plant.transform.position = new Vector3(position.x, -5.45f, position.z);
-                Record(plant.transform);
-            }
 
         var rootObject = new GameObject(RootName);
         SceneManager.MoveGameObjectToScene(rootObject, scene);
@@ -473,6 +450,34 @@ public sealed partial class RetroPixelArt
         AddSnacks(scene, rootTransform);
         BuildCampusLife(rootTransform, art, font);
         EditorUtility.SetDirty(rootObject);
+    }
+
+    // Three lanes instead of two. Hedges inside `river` (world x) are hidden.
+    private static void WidenRoad(Scene scene, PrototypeRoad road, Vector2 river)
+    {
+        // Wider road: the player can use all three lanes.
+        SetField(road, "lanes", p => p.vector2Value = RetroLanes);
+
+        // Checkpoints must catch the player in every lane.
+        foreach (DestinationCheckpoint checkpoint in scene.GetRootGameObjects()
+                     .SelectMany(r => r.GetComponentsInChildren<DestinationCheckpoint>(true)))
+            foreach (BoxCollider2D lane in checkpoint.GetComponents<BoxCollider2D>())
+            {
+                lane.size = new Vector2(lane.size.x, 4.6f);
+                lane.offset = new Vector2(lane.offset.x, -0.75f);
+                Record(lane);
+            }
+
+        // Front planting moves down to the bottom of the screen so it never hides the lowest lane.
+        foreach (SpriteRenderer plant in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<SpriteRenderer>(true)))
+            if (plant.sprite != null && plant.sprite.name == "Shrub" && plant.sortingOrder >= 100)
+            {
+                // No hedges floating over the river under the bridge.
+                plant.enabled = !(plant.transform.position.x > river.x && plant.transform.position.x < river.y);
+                Vector3 position = plant.transform.position;
+                plant.transform.position = new Vector3(position.x, -5.45f, position.z);
+                Record(plant.transform);
+            }
     }
 
     private static void ApplySettings(GameManager manager)
