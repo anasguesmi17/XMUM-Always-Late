@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 68975914}
   - component: {fileID: 68975913}
   - component: {fileID: 68975912}
-  - component: {fileID: 68975911}
   - component: {fileID: 68975915}
   m_Layer: 0
   m_Name: Monkey
@@ -57,32 +56,15 @@ SpriteRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 0
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 56
-  m_Sprite: {fileID: 21300000, guid: db6110884e0f9394e94133e0d5720667, type: 3}
+  m_SortingOrder: 52
+  m_Sprite: {fileID: 21300000, guid: 6b6f11922f9a36a4a33262c1e34da9f4, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
-  m_DrawMode: 1
-  m_Size: {x: 1.55, y: 1.4392856}
+  m_DrawMode: 0
+  m_Size: {x: 1.5, y: 1.5}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -105,16 +87,10 @@ Rigidbody2D:
   m_AngularDrag: 0.05
   m_GravityScale: 0
   m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
   m_Interpolate: 1
   m_SleepingMode: 1
   m_CollisionDetection: 0
-  m_Constraints: 0
+  m_Constraints: 4
 --- !u!61 &68975912
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -125,54 +101,14 @@ BoxCollider2D:
   m_Enabled: 1
   m_Density: 1
   m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0.14}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0}
-    oldSize: {x: 1.4583334, y: 1.3541666}
-    newSize: {x: 1.55, y: 1.4392856}
-    adaptiveTilingThreshold: 0.5
-    drawMode: 1
-    adaptiveTiling: 0
+  m_Offset: {x: 0, y: 0.22}
   m_AutoTiling: 0
   serializedVersion: 2
-  m_Size: {x: 1.1, y: 0.4}
+  m_Size: {x: 1.05, y: 0.45}
   m_EdgeRadius: 0
---- !u!114 &68975911
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 68975909}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 507e67361a5344578cb7a6e267cf2bc6, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  energyCost: 10
 --- !u!114 &68975915
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -182,9 +118,24 @@ MonoBehaviour:
   m_GameObject: {fileID: 68975909}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b253792d27e341f2ba2a1eecb7b57ebc, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  axis: 0
-  maxSpeed: 1.2
-  patrolRadius: 0.62
+  m_Script: {fileID: 11500000, guid: ae39272439c0b1c5dea57c592ade3f60, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  idleSitSprite: {fileID: 21300000, guid: 6b6f11922f9a36a4a33262c1e34da9f4, type: 3}
+  hopFrames:
+  - {fileID: 21300000, guid: fe24e34172de68e7592869b0f45cd441, type: 3}
+  - {fileID: 21300000, guid: 1d9bc80959311bcc44b74c0a3ce0cf1b, type: 3}
+  pounceSprite: {fileID: 21300000, guid: a221fcd948717648ae96e7b9a125b134, type: 3}
+  groundShadowSprite: {fileID: 21300000, guid: edbfa2f09b0008c26c23b6d29138fa22, type: 3}
+  stolenNoteSprite: {fileID: 21300000, guid: f21b740672174abc51bc5f41fc5e6806, type: 3}
+  ignoreProfileGate: 0
+  detectRangeX: 6.4
+  detectRangeY: 2.8
+  telegraphSeconds: 0.35
+  pounceDuration: 0.48
+  pounceArcHeight: 1.45
+  landingRecoverySeconds: 0.55
+  cooldownSeconds: 2.4
+  energyCost: 14
+  stolenSeconds: 2
+  roadSegment: 0

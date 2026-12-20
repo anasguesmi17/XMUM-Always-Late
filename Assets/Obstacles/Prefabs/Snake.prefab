@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 68975914}
   - component: {fileID: 68975913}
   - component: {fileID: 68975912}
-  - component: {fileID: 68975911}
   - component: {fileID: 68975915}
   m_Layer: 0
   m_Name: Snake
@@ -57,32 +56,15 @@ SpriteRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 0
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 56
-  m_Sprite: {fileID: 21300000, guid: c08f9a2e54581e54ab5516aaac3c87db, type: 3}
+  m_SortingOrder: 52
+  m_Sprite: {fileID: 21300000, guid: 4e85cc3458f007e7d9e95f5fbb718379, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
-  m_DrawMode: 1
-  m_Size: {x: 1.55, y: 0.835955}
+  m_DrawMode: 0
+  m_Size: {x: 1.5, y: 1.5}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -105,16 +87,10 @@ Rigidbody2D:
   m_AngularDrag: 0.05
   m_GravityScale: 0
   m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
   m_Interpolate: 1
   m_SleepingMode: 1
   m_CollisionDetection: 0
-  m_Constraints: 0
+  m_Constraints: 4
 --- !u!61 &68975912
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -125,54 +101,14 @@ BoxCollider2D:
   m_Enabled: 1
   m_Density: 1
   m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0.31}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0}
-    oldSize: {x: 1.8541666, y: 1}
-    newSize: {x: 1.55, y: 0.835955}
-    adaptiveTilingThreshold: 0.5
-    drawMode: 1
-    adaptiveTiling: 0
+  m_Offset: {x: 0, y: 0.2}
   m_AutoTiling: 0
   serializedVersion: 2
-  m_Size: {x: 1.36, y: 0.42}
+  m_Size: {x: 1.25, y: 0.42}
   m_EdgeRadius: 0
---- !u!114 &68975911
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 68975909}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 507e67361a5344578cb7a6e267cf2bc6, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  energyCost: 8
 --- !u!114 &68975915
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -182,11 +118,22 @@ MonoBehaviour:
   m_GameObject: {fileID: 68975909}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b253792d27e341f2ba2a1eecb7b57ebc, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  axis: 1
-  maxSpeed: 0.6
-  patrolRadius: 2
-  burstDuration: 0
-  waitDuration: 0
+  m_Script: {fileID: 11500000, guid: 10a30ee81666e8531c42ed946902c068, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  snakeStrikeFrames:
+  - {fileID: 21300000, guid: 4e85cc3458f007e7d9e95f5fbb718379, type: 3}
+  - {fileID: 21300000, guid: 1e5b8b7ecb00ddecf494c061cf1de389, type: 3}
+  vergeBushSprite: {fileID: 21300000, guid: 16497046b3d5c0974bf21158fef204e0, type: 3}
+  blinkingEyesSprite: {fileID: 21300000, guid: f502f3c48d65b3c9fa47858790233e86, type: 3}
+  ignoreProfileGate: 0
+  snapToNearestRoadVerge: 1
+  ambushRangeX: 3.8
+  telegraphSeconds: 0.4
+  strikeSpeed: 9.5
+  maxStrikeDistance: 2.35
+  cooldownSeconds: 2.3
+  impactEnergyCost: 12
+  venomTotalDrain: 9
+  venomDurationSeconds: 3
+  roadSegment: 0
