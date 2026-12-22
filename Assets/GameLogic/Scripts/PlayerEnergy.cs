@@ -19,6 +19,10 @@ public sealed class PlayerEnergy : MonoBehaviour
     private GameManager Manager => gameManager != null ? gameManager : GameManager.Instance;
     private LevelSettings Settings => Manager != null ? Manager.Settings : null;
     private bool CanChange => Manager != null && Manager.CurrentState == GameManager.GameState.Playing;
+    internal UphillStaminaZone UphillZone { get; set; }
+    private bool WalkingUphill => UphillZone != null && CanChange && !Manager.HasScooter && UphillZone.ContainsPlayer;
+    public float UphillSpeedMultiplier => WalkingUphill ? UphillZone.FootSpeed : 1f;
+
     private float collapseTime;
 
     private void Start() => Current = Maximum;
@@ -33,7 +37,9 @@ public sealed class PlayerEnergy : MonoBehaviour
         if (CurrentCondition == Condition.Collapsed)
         {
             collapseTime += delta;
-            if (IsBreathing)
+            // The installed controller suppresses breathing input while mounted.
+            // Keep the existing Space recovery available during a mounted collapse.
+            if (IsBreathing || (Manager.HasScooter && Input.GetKey(KeyCode.Space)))
                 Current = Mathf.Min(Maximum, Current + settings.breathingRecovery * delta);
 
             if (collapseTime >= settings.collapseDuration &&
@@ -49,6 +55,8 @@ public sealed class PlayerEnergy : MonoBehaviour
             rate -= settings.rainDrain;
 
         ChangeEnergy(rate * delta);
+        if (IsMoving && WalkingUphill)
+            Drain(settings.movementDrain * (UphillZone.DrainMultiplier - 1f) * delta);
     }
 
     public void Drain(float amount)
