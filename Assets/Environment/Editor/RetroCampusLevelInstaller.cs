@@ -6,7 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public static class RetroCampusLevelInstaller
+public static partial class RetroCampusLevelInstaller
 {
     const string Menu = "Tools/XMUM Environment/";
     const string Root = "Assets/Environment/RetroCampus/";
@@ -54,6 +54,7 @@ public static class RetroCampusLevelInstaller
             platform.textureCompression = TextureImporterCompression.Uncompressed;
             importer.SetPlatformTextureSettings(platform);
             importer.SaveAndReimport();
+            if (i >= CampusPixels.PrefabCount) continue;
 
             var go = new GameObject(Name(i));
             try
@@ -72,7 +73,7 @@ public static class RetroCampusLevelInstaller
     static GameObject Asset(int i) => AssetDatabase.LoadAssetAtPath<GameObject>(PathFor(i));
     static void CheckAssets()
     {
-        for (int i = 0; i < CampusPixels.Names.Length; i++)
+        for (int i = 0; i < CampusPixels.PrefabCount; i++)
             if (!Asset(i) || !Asset(i).GetComponent<SpriteRenderer>().sprite)
                 throw new InvalidOperationException("Rebuild XMUM Campus Sprites & Prefabs first.");
     }
@@ -115,13 +116,23 @@ public static class RetroCampusLevelInstaller
 
     static void Apply(int level)
     {
-        var scene = SceneManager.GetActiveScene();
-        if (scene.path != "Assets/Scenes/Level" + level + ".unity" || Application.isPlaying)
-        {
-            Debug.LogWarning("Open Level" + level + " in Edit Mode first.");
-            return;
-        }
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
         CheckAssets();
+        string path = "Assets/Scenes/Level" + level + ".unity";
+        var scene = SceneManager.GetActiveScene();
+        if (scene.path != path)
+        {
+            if (level != 3)
+            {
+                Debug.LogWarning("Open Level" + level + " in Edit Mode first.");
+                return;
+            }
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+        }
+        else if (level == 3 && scene.isDirty && !EditorUtility.DisplayDialog("Level 3",
+            "Applying the makeover will also save current Level 3 edits.", "Apply and save", "Cancel"))
+            return;
         var roots = scene.GetRootGameObjects();
         var road = roots.SelectMany(g => g.GetComponentsInChildren<PrototypeRoad>(true)).Single();
         var renderers = roots.Where(g => g.name != Group)
@@ -135,7 +146,7 @@ public static class RetroCampusLevelInstaller
             var group = new GameObject(Group);
             Undo.RegisterCreatedObjectUndo(group, Group);
 
-            // Leave all gameplay components, collider transforms and route meshes intact.
+            // Replace landmark visuals without deleting the original scene objects.
             void Replace(string name, int i, float? x = null, float? y = null, float scale = 1)
             {
                 var previous = renderers.Single(s => s.name == name);
@@ -173,14 +184,11 @@ public static class RetroCampusLevelInstaller
                     road.Elevation(PrototypeRoad.Segment.Exam, road.Finish) + .85f);
                 for (float x = road.Junction + 6; x < road.HillEnd; x += 9)
                     Place(8, x, road.Elevation(PrototypeRoad.Segment.Exam, x) + .8f, group.transform);
-                foreach (var sky in renderers.Where(s => s.name.StartsWith("Sky ")))
-                {
-                    Undo.RecordObject(sky, Group);
-                    sky.color = new Color32(255, 183, 124, 255);
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(sky);
-                }
+                FinishRush(scene, road, renderers, group.transform);
             }
             EditorSceneManager.MarkSceneDirty(scene);
+            if (level == 3 && !EditorSceneManager.SaveScene(scene))
+                throw new IOException("Could not save " + path);
             Undo.CollapseUndoOperations(undo);
         }
         catch
