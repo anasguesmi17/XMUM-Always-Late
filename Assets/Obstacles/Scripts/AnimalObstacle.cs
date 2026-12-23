@@ -39,9 +39,10 @@ public sealed class AnimalObstacle : MonoBehaviour
 
     private void TryHitPlayer(ObjectivePlayer player)
     {
-        // Adapt this call when Member 2 replaces the temporary controller.
-        // The controller already checks game state, collapse and hit protection.
-        if (player.TryGetComponent(out TestPlayerMovement movement))
-            movement.TryTakeHazardHit(energyCost);
+        // Compatible with both TestPlayerMovement and Member 2's upgraded PlayerController.
+        if (ObstacleDirector.Instance != null)
+            ObstacleDirector.Instance.TryHitPlayer(energyCost, $"-{Mathf.RoundToInt(energyCost)}", ObstaclePalette.Red);
+        else
+            ObstacleFeedbackBridge.TryApplyPlayerHit(player, energyCost);
     }
 }

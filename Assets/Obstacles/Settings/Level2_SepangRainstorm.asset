@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c3288c0696d9f30bd5208e1102de84c, type: 3}
+  m_Name: Level2_SepangRainstorm
+  m_EditorClassIdentifier: 
+  levelNumber: 2
+  profileTitle: Level 2 - Sudden Sepang Thunderstorm (LY5 -> B1 -> A5)
+  defaultLaneBounds: {x: -2.85, y: 0.25}
+  enableMonkeys: 0
+  enableLizards: 1
+  enableFurongGeese: 0
+  enableBushSnakes: 1
+  enableFallingDurians: 1
+  enableSlipperyPuddles: 1
+  enableTropicalRain: 1
+  enableOncomingScooters: 0
+  allowWeavingScooters: 0
+  monkeyTelegraphSeconds: 0.35
+  monkeyEnergyCost: 14
+  monkeyStolenSeconds: 2
+  lizardTelegraphSeconds: 0.25
+  lizardSprintSpeed: 7.4
+  lizardEnergyCost: 12
+  goslingCount: 2
+  gooseWaddleSpeed: 1.85
+  gooseEnergyCost: 10
+  snakeTelegraphSeconds: 0.4
+  snakeStrikeSpeed: 9.5
+  snakeImpactEnergyCost: 12
+  snakeVenomTotalDrain: 9
+  snakeVenomDuration: 3
+  durianIntervalRange: {x: 5.2, y: 8.2}
+  durianShadowTelegraphSeconds: 0.75
+  durianEnergyCost: 12
+  puddleSlideDuration: 1.2
+  puddleSpeedMultiplier: 0.65
+  rainStreakCount: 84
+  thunderIntervalRange: {x: 7.5, y: 13.5}
+  scooterIntervalRange: {x: 4.2, y: 7.2}
+  scooterTelegraphSeconds: 0.65
+  scooterSpeedRange: {x: 9.8, y: 13.2}
+  scooterEnergyCost: 16
+  weavingScooterChance: 0.45
