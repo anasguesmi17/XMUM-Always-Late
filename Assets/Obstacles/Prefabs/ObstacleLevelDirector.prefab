@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &68975909
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 68975910}
+  - component: {fileID: 7704369022462992159}
+  - component: {fileID: 2887334953901355706}
+  - component: {fileID: 8311196531420242599}
+  m_Layer: 0
+  m_Name: ObstacleLevelDirector
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &68975910
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 68975909}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7704369022462992159
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 68975909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8a0bc426d2501fe242979b78e17f969, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  profile: {fileID: 11400000, guid: 9d19dcced07994022be93bde91f23180, type: 2}
+  gameManager: {fileID: 0}
+  player: {fileID: 0}
+  road: {fileID: 0}
+  pixelFont: {fileID: 11400000, guid: f5d49bcf364c2704481823059ffb54e8, type: 2}
+  laneBounds: {x: -2.85, y: 0.25}
+  safeFinishBuffer: 6
+  fallbackFinishX: 185
+  alertBadgeSprite: {fileID: 21300000, guid: e771ee167e5085977e8744a7655a8498, type: 3}
+  laneArrowSprite: {fileID: 21300000, guid: e7a8b53bbdee26b196c42ddd6e4f7e93, type: 3}
+  shadowSprite: {fileID: 21300000, guid: edbfa2f09b0008c26c23b6d29138fa22, type: 3}
+  dustPuffSprite: {fileID: 21300000, guid: c2ef04aa1f6f0e903e59f69c9a0a10dc, type: 3}
+  notePageSprite: {fileID: 21300000, guid: f21b740672174abc51bc5f41fc5e6806, type: 3}
+  waterDropSprite: {fileID: 21300000, guid: 40c714a329b17add2c3358bea61e86d9, type: 3}
+  durianSpawner: {fileID: 2887334953901355706}
+  scooterSpawner: {fileID: 8311196531420242599}
+  weatherController: {fileID: 0}
+--- !u!114 &2887334953901355706
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 68975909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 760d6dda0e79f758d69b3c85c3fba884, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  spawnerEnabled: 1
+  durianSprite: {fileID: 21300000, guid: 323abcda69c77dcf0b48e050536d3230, type: 3}
+  shadowSprite: {fileID: 21300000, guid: edbfa2f09b0008c26c23b6d29138fa22, type: 3}
+  spawnIntervalRange: {x: 5.2, y: 8.2}
+  forwardLeadRange: {x: 2, y: 5.8}
+  shadowTelegraphSeconds: 0.75
+  energyCost: 12
+--- !u!114 &8311196531420242599
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 68975909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: daafe4815314b30ff40537d2561542ba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  spawnerEnabled: 1
+  localCorridorDemoMode: 0
+  demoSpawnRightOffset: 8.5
+  steadyRiderFrames:
+  - {fileID: 21300000, guid: 1adfdc3db8122a7cc467fa6c74c05f48, type: 3}
+  - {fileID: 21300000, guid: 529f85c7545529326c71ea3f80403608, type: 3}
+  weavingRiderFrames:
+  - {fileID: 21300000, guid: 74bbcf3de912ab0a0a9e256106cd9f3c, type: 3}
+  - {fileID: 21300000, guid: 52bc27676083827204055ce3a0f8667a, type: 3}
+  warningBadgeSprite: {fileID: 21300000, guid: e771ee167e5085977e8744a7655a8498, type: 3}
+  laneArrowSprite: {fileID: 21300000, guid: e7a8b53bbdee26b196c42ddd6e4f7e93, type: 3}
+  spawnIntervalRange: {x: 4.2, y: 7.2}
+  telegraphSeconds: 0.65
+  scooterSpeedRange: {x: 9.8, y: 13.2}
+  energyCost: 16
+  allowWeavingVariant: 1
+  weavingChance: 0.45

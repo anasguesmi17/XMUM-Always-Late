@@ -1,83 +1,71 @@
 using UnityEngine;
 
 /// <summary>
-/// Put on scooter root with a trigger Collider2D. Press E near it to mount,
-/// and E again while riding to dismount. Player requires PlayerController.
+/// Member 2 - parked campus e-scooter the student can ride.
+/// Walk next to it and press E (or walk straight into it): it calls
+/// PlayerController.TryMountScooter(), which calls GameManager.Instance.TryCollectScooter(),
+/// so GameManager.HasScooter becomes true, the HUD shows the scooter, and the player switches
+/// to the riding sprites and scooter speed. The parked scooter then hides.
+///
+/// Needs a trigger Collider2D. Riding lasts for the rest of the level, because GameManager
+/// keeps collected items until the level restarts.
 /// </summary>
 [RequireComponent(typeof(Collider2D))]
 public sealed class ScooterController : MonoBehaviour
 {
-    [SerializeField] private Collider2D interactionCollider;
-    [SerializeField] private Transform riderMountPoint;
+    [SerializeField] private GameObject prompt;
     [SerializeField] private KeyCode interactKey = KeyCode.E;
-    [SerializeField] private Vector2 fallbackLocalOffset = new Vector2(0f, -0.15f);
+    [SerializeField] private bool mountOnTouch = true;
 
-    private PlayerController nearbyPlayer;
-    private PlayerController rider;
-    private bool mounted;
+    private PlayerController nearby;
 
     private void Reset()
     {
-        interactionCollider = GetComponent<Collider2D>();
-        if (interactionCollider) interactionCollider.isTrigger = true;
+        GetComponent<Collider2D>().isTrigger = true;
     }
 
     private void Awake()
     {
-        if (!interactionCollider) interactionCollider = GetComponent<Collider2D>();
-        if (interactionCollider) interactionCollider.isTrigger = true;
+        GetComponent<Collider2D>().isTrigger = true;
+        if (prompt != null)
+            prompt.SetActive(false);
     }
 
     private void Update()
     {
-        if (mounted)
-        {
-            if (Input.GetKeyDown(interactKey) && rider) rider.DismountScooter();
-        }
-        else if (nearbyPlayer && Input.GetKeyDown(interactKey))
-            nearbyPlayer.TryMountScooter(this);
+        bool canMount = nearby != null && !nearby.IsRiding && !nearby.IsCollapsed && nearby.IsPlaying;
+        if (prompt != null)
+            prompt.SetActive(canMount);
+
+        if (canMount && Input.GetKeyDown(interactKey))
+            Mount();
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        var player = other.GetComponentInParent<PlayerController>();
-        if (player) nearbyPlayer = player;
+        PlayerController player = other.GetComponentInParent<PlayerController>();
+        if (player == null)
+            return;
+
+        nearby = player;
+        if (mountOnTouch)
+            Mount();
     }
 
     private void OnTriggerExit2D(Collider2D other)
     {
-        var player = other.GetComponentInParent<PlayerController>();
-        if (player && player == nearbyPlayer) nearbyPlayer = null;
+        PlayerController player = other.GetComponentInParent<PlayerController>();
+        if (player != null && player == nearby)
+            nearby = null;
     }
 
-    public void AttachRider(PlayerController player)
+    private void Mount()
     {
-        if (!player || mounted) return;
-        rider = player;
-        mounted = true;
-        if (interactionCollider) interactionCollider.enabled = false;
+        if (nearby == null || !nearby.TryMountScooter())
+            return;
 
-        transform.SetParent(player.transform, false);
-        transform.localPosition = riderMountPoint ? Vector3.zero : (Vector3)fallbackLocalOffset;
-    }
-
-    public void DetachRider()
-    {
-        if (!mounted) return;
-        Vector3 dropPosition = rider
-            ? rider.transform.position + new Vector3(0.65f, 0f, 0f)
-            : transform.position;
-
-        transform.SetParent(null, true);
-        transform.position = dropPosition;
-        if (interactionCollider) interactionCollider.enabled = true;
-        rider = null;
-        nearbyPlayer = null;
-        mounted = false;
-    }
-
-    private void OnDisable()
-    {
-        if (mounted && rider) rider.DismountScooter();
+        if (prompt != null)
+            prompt.SetActive(false);
+        gameObject.SetActive(false);
     }
 }
