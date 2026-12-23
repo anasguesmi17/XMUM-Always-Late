@@ -143,6 +143,13 @@ public sealed class RetroWeatherController : MonoBehaviour
             if (oldRain != null && oldRain.gameObject.activeSelf)
                 oldRain.enabled = false;
         }
+
+        // Disable unclipped sheet rain if present so shelter roof rain-clipping stays clean!
+        foreach (MonoBehaviour mb in FindObjectsOfType<MonoBehaviour>(true))
+        {
+            if (mb != null && mb.GetType().Name == "RetroRain")
+                mb.gameObject.SetActive(false);
+        }
     }
 
     private void EnsureVisualPool()

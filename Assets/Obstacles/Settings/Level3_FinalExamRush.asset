@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Level3_FinalExamRush
   m_EditorClassIdentifier: 
   levelNumber: 3
-  profileTitle: Level 3 - SWE 305 Final Exam Rush (LY5 -> D5 -> Uphill -> LY3)
+  profileTitle: "Level 3 \u2014 SWE 305 Final Exam Rush (LY5 -> D5 -> Uphill -> LY3)"
   defaultLaneBounds: {x: -2.85, y: 0.25}
   enableMonkeys: 1
   enableLizards: 1
@@ -38,15 +38,15 @@ MonoBehaviour:
   snakeImpactEnergyCost: 14
   snakeVenomTotalDrain: 9
   snakeVenomDuration: 3
-  durianIntervalRange: {x: 5.2, y: 8.2}
+  durianIntervalRange: {x: 4.8, y: 7.6}
   durianShadowTelegraphSeconds: 0.75
   durianEnergyCost: 12
   puddleSlideDuration: 1.2
   puddleSpeedMultiplier: 0.65
   rainStreakCount: 84
   thunderIntervalRange: {x: 7.5, y: 13.5}
-  scooterIntervalRange: {x: 4.2, y: 7.2}
+  scooterIntervalRange: {x: 4, y: 6.8}
   scooterTelegraphSeconds: 0.65
-  scooterSpeedRange: {x: 9.8, y: 13.2}
+  scooterSpeedRange: {x: 10.2, y: 13.5}
   scooterEnergyCost: 16
   weavingScooterChance: 0.45

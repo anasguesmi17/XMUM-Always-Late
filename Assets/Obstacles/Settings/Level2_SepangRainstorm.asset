@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Level2_SepangRainstorm
   m_EditorClassIdentifier: 
   levelNumber: 2
-  profileTitle: Level 2 - Sudden Sepang Thunderstorm (LY5 -> B1 -> A5)
+  profileTitle: "Level 2 \u2014 Sudden Sepang Thunderstorm (LY5 -> B1 -> A5)"
   defaultLaneBounds: {x: -2.85, y: 0.25}
   enableMonkeys: 0
   enableLizards: 1
@@ -38,7 +38,7 @@ MonoBehaviour:
   snakeImpactEnergyCost: 12
   snakeVenomTotalDrain: 9
   snakeVenomDuration: 3
-  durianIntervalRange: {x: 5.2, y: 8.2}
+  durianIntervalRange: {x: 5.4, y: 8.4}
   durianShadowTelegraphSeconds: 0.75
   durianEnergyCost: 12
   puddleSlideDuration: 1.2

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Level1_SunnyMorning
   m_EditorClassIdentifier: 
   levelNumber: 1
-  profileTitle: Level 1 - Sunny Sepang Morning (LY5 -> Bridge -> A3 -> A1)
+  profileTitle: "Level 1 \u2014 Sunny Sepang Morning (LY5 -> Bridge -> A3 -> A1)"
   defaultLaneBounds: {x: -2.85, y: 0.25}
   enableMonkeys: 1
   enableLizards: 1

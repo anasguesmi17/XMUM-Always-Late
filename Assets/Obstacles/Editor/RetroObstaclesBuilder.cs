@@ -72,6 +72,33 @@ public static partial class RetroObstaclesBuilder
         Debug.Log("[XMUM Obstacles] Built interactive 9-station Obstacle & Weather Showcase Arena in ObstacleTest.unity!");
     }
 
+    [MenuItem("Tools/XMUM Obstacles/3. Campaign Installers/Apply ALL 3 Campaign Levels (1, 2 & 3)", priority = 29)]
+    public static void MenuInstallAllCampaignLevels()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogWarning("Exit Play Mode before installing campaign obstacles.");
+            return;
+        }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+
+        GeneratedObstacleAssets assets = BuildAllAssets();
+        SceneSetup[] previousSetup = EditorSceneManager.GetSceneManagerSetup();
+        for (int lvl = 1; lvl <= 3; lvl++)
+        {
+            string path = $"Assets/Scenes/Level{lvl}.unity";
+            Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            ObstacleLevelProfile profile = lvl == 1 ? assets.Level1Profile : (lvl == 2 ? assets.Level2Profile : assets.Level3Profile);
+            ApplyCampaignInstallationToOpenScene(scene, lvl, profile, assets);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+        if (previousSetup != null && previousSetup.Length > 0 && previousSetup.All(s => !string.IsNullOrEmpty(s.path)))
+            EditorSceneManager.RestoreSceneManagerSetup(previousSetup);
+        Debug.Log("[XMUM Obstacles] Installed Level 1, Level 2 (Sepang Rainstorm), and Level 3 (Exam Rush) cleanly!");
+    }
+
     [MenuItem("Tools/XMUM Obstacles/3. Campaign Installers/Apply Level 1 Obstacles (Sunny Morning)", priority = 30)]
     public static void MenuInstallLevel1() => InstallIntoCampaignScene("Assets/Scenes/Level1.unity", 1);
 
@@ -267,9 +294,10 @@ public static partial class RetroObstaclesBuilder
         for (int i = root.transform.childCount - 1; i >= 0; i--)
             Object.DestroyImmediate(root.transform.GetChild(i).gameObject);
 
+        // Only remove deprecated Phase-1 scripts; preserve existing Phase-2 components so prefab fileIDs never change!
         foreach (MonoBehaviour mb in root.GetComponents<MonoBehaviour>())
         {
-            if (mb != null)
+            if (mb is AnimalObstacle || mb is AnimalPatrol)
                 Object.DestroyImmediate(mb);
         }
     }
@@ -298,7 +326,7 @@ public static partial class RetroObstaclesBuilder
     private static void ConfigureMonkeyPrefab(GameObject root, GeneratedObstacleArt art)
     {
         ConfigureKinematicTriggerRoot(root, art.MonkeySit, new Vector2(1.05f, 0.45f), new Vector2(0f, 0.22f));
-        var hazard = root.AddComponent<MonkeyHazard>();
+        var hazard = GetOrAdd<MonkeyHazard>(root);
         SetField(hazard, "idleSitSprite", art.MonkeySit);
         SetSpriteArray(hazard, "hopFrames", art.MonkeyHop);
         SetField(hazard, "pounceSprite", art.MonkeyPounce);
@@ -309,7 +337,7 @@ public static partial class RetroObstaclesBuilder
     private static void ConfigureLizardPrefab(GameObject root, GeneratedObstacleArt art)
     {
         ConfigureKinematicTriggerRoot(root, art.LizardFrames[0], new Vector2(1.35f, 0.42f), new Vector2(0f, 0.20f));
-        var hazard = root.AddComponent<LizardHazard>();
+        var hazard = GetOrAdd<LizardHazard>(root);
         SetSpriteArray(hazard, "baskAndRunFrames", art.LizardFrames);
         SetField(hazard, "dustPuffSprite", art.DustPuff);
     }
@@ -317,7 +345,7 @@ public static partial class RetroObstaclesBuilder
     private static void ConfigureSnakePrefab(GameObject root, GeneratedObstacleArt art)
     {
         ConfigureKinematicTriggerRoot(root, art.SnakeStrike[0], new Vector2(1.25f, 0.42f), new Vector2(0f, 0.20f));
-        var hazard = root.AddComponent<BushSnakeHazard>();
+        var hazard = GetOrAdd<BushSnakeHazard>(root);
         SetSpriteArray(hazard, "snakeStrikeFrames", art.SnakeStrike);
         SetField(hazard, "vergeBushSprite", art.VergeBush);
         SetField(hazard, "blinkingEyesSprite", art.SnakeEyes);
@@ -339,7 +367,7 @@ public static partial class RetroObstaclesBuilder
     private static void ConfigureGoosePrefab(GameObject root, GeneratedObstacleArt art)
     {
         ConfigureKinematicTriggerRoot(root, art.GooseWalk[0], new Vector2(1.15f, 0.50f), new Vector2(0f, 0.30f));
-        var hazard = root.AddComponent<FurongGooseFamilyHazard>();
+        var hazard = GetOrAdd<FurongGooseFamilyHazard>(root);
         SetSpriteArray(hazard, "gooseWalkFrames", art.GooseWalk);
         SetField(hazard, "gooseFlapSprite", art.GooseFlap);
         SetSpriteArray(hazard, "goslingFrames", art.GoslingWalk);
@@ -361,7 +389,7 @@ public static partial class RetroObstaclesBuilder
 
     private static void ConfigureDurianPrefab(GameObject root, GeneratedObstacleArt art)
     {
-        var hazard = root.AddComponent<FallingDurianHazard>();
+        var hazard = GetOrAdd<FallingDurianHazard>(root);
         SetField(hazard, "durianSprite", art.DurianFruit);
         SetField(hazard, "shadowSprite", art.GroundShadow);
     }
@@ -378,7 +406,7 @@ public static partial class RetroObstaclesBuilder
         box.size = new Vector2(2.05f, 0.68f);
         box.offset = Vector2.zero;
 
-        var puddle = root.AddComponent<SlipperyPuddle>();
+        var puddle = GetOrAdd<SlipperyPuddle>(root);
         SetSpriteArray(puddle, "shimmerFrames", art.PuddleShimmer);
         SetField(puddle, "splashDropSprite", art.WaterDrop);
     }
@@ -386,13 +414,13 @@ public static partial class RetroObstaclesBuilder
     private static void ConfigureScooterPrefab(GameObject root, GeneratedObstacleArt art)
     {
         ConfigureKinematicTriggerRoot(root, art.ScooterSteady[0], new Vector2(1.55f, 0.44f), new Vector2(0f, 0.22f));
-        var scooter = root.AddComponent<OncomingScooterHazard>();
+        var scooter = GetOrAdd<OncomingScooterHazard>(root);
         SetSpriteArray(scooter, "riderFrames", art.ScooterSteady);
     }
 
     private static void ConfigureRainPrefab(GameObject root, GeneratedObstacleArt art)
     {
-        var weather = root.AddComponent<RetroWeatherController>();
+        var weather = GetOrAdd<RetroWeatherController>(root);
         SetField(weather, "rainStreakSprite", art.RainStreak);
         SetSpriteArray(weather, "splashFrames", art.RainSplash);
         SetField(weather, "whitePixelSprite", art.WhitePixel);
@@ -417,7 +445,7 @@ public static partial class RetroObstaclesBuilder
         if (font != null)
             SetField(sign, "optionalFont", font);
 
-        var shelter = root.AddComponent<RetroShelterZone>();
+        var shelter = GetOrAdd<RetroShelterZone>(root);
         SetFloat(shelter, "roofWidth", 4.7f);
         SetFloat(shelter, "roofEaveOffsetY", 2.6f);
         SetFloat(shelter, "dryFloorBottomOffsetY", -1.6f);
@@ -426,9 +454,9 @@ public static partial class RetroObstaclesBuilder
 
     private static void ConfigureDirectorPrefab(GameObject root, GeneratedObstacleArt art, ObstacleLevelProfile defaultProfile, TMP_FontAsset font)
     {
-        var director = root.AddComponent<ObstacleDirector>();
-        var durianSpawner = root.AddComponent<FallingDurianSpawner>();
-        var scooterSpawner = root.AddComponent<OncomingScooterSpawner>();
+        var director = GetOrAdd<ObstacleDirector>(root);
+        var durianSpawner = GetOrAdd<FallingDurianSpawner>(root);
+        var scooterSpawner = GetOrAdd<OncomingScooterSpawner>(root);
 
         SetField(durianSpawner, "durianSprite", art.DurianFruit);
         SetField(durianSpawner, "shadowSprite", art.GroundShadow);
@@ -965,6 +993,9 @@ public static partial class RetroObstaclesBuilder
         {
             prop.objectReferenceValue = reference;
             so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(target);
+            if (PrefabUtility.IsPartOfPrefabInstance(target))
+                PrefabUtility.RecordPrefabInstancePropertyModifications(target);
         }
     }
 
