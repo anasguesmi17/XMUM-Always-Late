@@ -19,7 +19,25 @@ public sealed class PrototypeRoad : MonoBehaviour
     public float Junction => junction;
     public float HillEnd => hillEnd;
     public float Finish => finish;
-    public bool AtJunction(float x) => !linearRoute && x >= junction - 7f && x <= junction;
+    // The D5 RIGHT SPUR sign is 2.4 units beyond the geometric fork.
+    // Allow a choice beside it without moving the ramp or its traffic limits.
+    public bool AtJunction(float x) => !linearRoute && x >= junction - 7f && x <= junction + 3.5f;
+
+    private bool detourPressed;
+    public bool ParkingPending { get; private set; }
+
+    private void Update()
+    {
+        // Both controllers stop listening once the first uphill physics step runs.
+        // Keep short key presses until Step, even on frames without a physics tick.
+        if (!linearRoute && GameManager.Instance != null &&
+            GameManager.Instance.CurrentState == GameManager.GameState.Playing &&
+            !GameManager.Instance.HasScooter)
+            detourPressed |= Input.GetKey(KeyCode.E) || Input.GetKeyDown(KeyCode.DownArrow);
+        else
+            detourPressed = false;
+    }
+
     private float HillGradient => hillRise / (hillEnd - junction);
     private float HillXFactor => 1f / Mathf.Sqrt(1f + HillGradient * HillGradient);
 
@@ -46,9 +64,24 @@ public sealed class PrototypeRoad : MonoBehaviour
         float lane = LaneOffset(segment, position);
         float x = AdvanceX(segment, position.x, input.x * distance);
 
-        if (!linearRoute && segment == Segment.Approach && input.x > 0f && x >= junction)
+        bool canChoose = AtJunction(position.x) && segment != Segment.Parking &&
+            (GameManager.Instance == null || !GameManager.Instance.HasScooter);
+        if (!canChoose || input.y > 0.35f)
+            ParkingPending = false;
+        else if (detourPressed)
+            ParkingPending = true;
+        detourPressed = false;
+
+        bool chooseParking = canChoose && (parkingRequested || ParkingPending || input.y < -0.35f);
+        if (segment == Segment.Exam && chooseParking && input.x >= 0f)
         {
-            segment = parkingRequested || input.y < -0.35f ? Segment.Parking : Segment.Exam;
+            // Project onto the flat spur at the current X, preserving the nearest lane.
+            segment = Segment.Parking;
+            lane = position.y;
+        }
+        else if (!linearRoute && segment == Segment.Approach && input.x > 0f && x >= junction)
+        {
+            segment = chooseParking ? Segment.Parking : Segment.Exam;
             x = junction;
         }
         else if (segment != Segment.Approach && input.x < 0f && x <= junction)
@@ -56,6 +89,8 @@ public sealed class PrototypeRoad : MonoBehaviour
             segment = Segment.Approach;
             x = junction;
         }
+
+        if (segment != Segment.Approach) ParkingPending = false;
 
         Vector2 limits = Limits(segment);
         x = Mathf.Clamp(x, limits.x, limits.y);

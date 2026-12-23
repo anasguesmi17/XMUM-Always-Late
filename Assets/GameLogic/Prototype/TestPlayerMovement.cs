@@ -22,7 +22,7 @@ public sealed class TestPlayerMovement : MonoBehaviour
     private bool parkingRequested;
     private float hazardProtectionUntil;
 
-    public bool ParkingRequested => parkingRequested;
+    public bool ParkingRequested => parkingRequested || (road != null && road.ParkingPending);
 
     private PrototypeRoad.Segment segment;
     public PrototypeRoad.Segment Segment => segment;
@@ -118,7 +118,7 @@ public sealed class TestPlayerMovement : MonoBehaviour
 
         float restriction = manager != null && manager.Settings != null ? manager.Settings.dizzyMovementMultiplier : 0.55f;
         float stamina = energy.CurrentCondition == PlayerEnergy.Condition.Dizzy ? restriction : 1f;
-        float distance = CurrentTravelSpeed * stamina * Time.fixedDeltaTime;
+        float distance = CurrentTravelSpeed * stamina * energy.UphillSpeedMultiplier * Time.fixedDeltaTime;
         Vector2 next = road != null
             ? road.Step(body.position, ref segment, direction, distance, laneSpeed, parkingRequested)
             : body.position + direction * distance;
