@@ -37,11 +37,11 @@ public static class RetroMainMenuBuilder
     private const string CreditsText =
         "SWE305 GAME DESIGN & DEVELOPMENT\n" +
         "XIAMEN UNIVERSITY MALAYSIA\n\n" +
-        "ENVIRONMENT & MAP ........ MEMBER 1\n" +
-        "PLAYER & MOVEMENT ........ MEMBER 2\n" +
-        "OBSTACLES & WEATHER ...... MEMBER 3\n" +
-        "GAME LOGIC & PROGRESSION . MEMBER 4\n" +
-        "UI, INTRO & AUDIO ........ MEMBER 5\n\n" +
+        "ENVIRONMENT & MAP ............. MOHAMED AZIZ MEJRI\n" +
+        "PLAYER & MOVEMENT ............... NURDALET IMANBEK\n" +
+        "OBSTACLES & WEATHER .......... MOHAMED TAIEB NOURI\n" +
+        "GAME LOGIC & PROGRESSION ............. ANAS GUESMI\n" +
+        "UI, INTRO & AUDIO ......... MOHAMED CHEDLY BELKHIR\n\n" +
         "FONTS: PRESS START 2P (CODEMAN38), VT323 (PETER HULL)\n" +
         "SIL OPEN FONT LICENSE  -  MADE WITH UNITY";
 
