@@ -5,6 +5,7 @@ using UnityEditor.SceneManagement;
 // When ticked, pressing Play in the editor always starts the game from the MainMenu scene
 // (like the real game does), whatever scene is open. Saved per computer, so teammates who want
 // to test their own scene directly are not affected unless they tick it too.
+// Scenes in Assets/Scenes/Testing always play directly, because they are not part of the game.
 [InitializeOnLoad]
 public static class RetroPlayFromMenu
 {
@@ -12,7 +13,13 @@ public static class RetroPlayFromMenu
     private const string PrefKey = "XMUM.PlayFromMainMenu";
     private const string MainMenuScene = "Assets/Scenes/MainMenu.unity";
 
-    static RetroPlayFromMenu() => EditorApplication.delayCall += Apply;
+    private const string TestFolder = "Assets/Scenes/Testing/";
+
+    static RetroPlayFromMenu()
+    {
+        EditorApplication.delayCall += Apply;
+        EditorSceneManager.activeSceneChangedInEditMode += (from, to) => Apply();
+    }
 
     private static bool Enabled
     {
@@ -35,7 +42,8 @@ public static class RetroPlayFromMenu
     }
 
     private static void Apply() =>
-        EditorSceneManager.playModeStartScene = Enabled
+        EditorSceneManager.playModeStartScene =
+            Enabled && !EditorSceneManager.GetActiveScene().path.StartsWith(TestFolder)
             ? AssetDatabase.LoadAssetAtPath<SceneAsset>(MainMenuScene)
             : null;
 }

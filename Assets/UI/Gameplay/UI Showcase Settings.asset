@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c79bb86a569b30a4d955603a9e46cf0c, type: 3}
+  m_Name: UI Showcase Settings
+  m_EditorClassIdentifier: 
+  duration: 90
+  nextScenePath: Assets/Scenes/Level1.unity
+  isFinalLevel: 0
+  objectives:
+  - id: class
+    description: Test every button
+    requiredCollectible: 
+  maxEnergy: 100
+  movementDrain: 0
+  restRecovery: 0
+  shelterRecovery: 0
+  rainDrain: 0
+  dizzyThreshold: 0.25
+  dizzyMovementMultiplier: 0.55
+  collapseDuration: 0.4
+  breathingRecovery: 60
+  standUpThreshold: 0.35

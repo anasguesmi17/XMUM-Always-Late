@@ -15,7 +15,7 @@ public sealed class RetroAudio : MonoBehaviour
         Victory = "Victory", Collapse = "Collapse", Whoosh = "Whoosh", RainAmbience = "Rain Ambience",
         ScooterBell = "Scooter Bell", GooseHonk = "Goose Honk", PuddleSplash = "Puddle Splash";
 
-    private const string MenuMusic = "Music Menu", LevelMusic = "Music Level",
+    public const string MenuMusic = "Music Menu", LevelMusic = "Music Level",
         ExamMusic = "Music Exam";
 
     private static RetroAudio instance;
@@ -63,6 +63,9 @@ public sealed class RetroAudio : MonoBehaviour
 
     // Speeds the music up when time is running out.
     public static void SetMusicTempo(float pitch) => Ensure().music.pitch = pitch;
+
+    // Starts a music track by name (the levels do this by themselves; the UI showcase has buttons for it).
+    public static void PlayTrack(string track) => Ensure().PlayMusic(track, restart: true);
 
     public static void StopMusic() => Ensure().music.Stop();
 
