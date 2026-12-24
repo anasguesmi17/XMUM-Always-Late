@@ -4,7 +4,7 @@ using UnityEngine;
 
 // Counts the easter eggs found on the main menu (remembered between sessions), shows what they say in the bottom bar,
 // and listens for the classic cheat code: up up down down left right left right B A = monkey stampede!
-public sealed class RetroMenuSecrets : MonoBehaviour
+public sealed class RetroMenuSecrets : RetroSecretHost
 {
     private const string SaveKey = "xmum.menuSecrets";
     private const string StampedeId = "stampede";
@@ -55,7 +55,7 @@ public sealed class RetroMenuSecrets : MonoBehaviour
         ShowCount();
     }
 
-    public void Found(RetroSecret secret)
+    public override void Found(RetroSecret secret)
     {
         if (secret.ChangesTime)
             scene.NextTime();

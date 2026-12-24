@@ -58,6 +58,8 @@ public sealed class MonkeyHazard : MonoBehaviour
     private float animClock;
     private float currentArcLift;
     private bool stoleNotesThisCycle;
+    private bool smart;
+    private SpriteRenderer landingMarker;
 
     public State CurrentState => currentState;
     public bool IgnoreProfileGate => ignoreProfileGate;
@@ -87,6 +89,7 @@ public sealed class MonkeyHazard : MonoBehaviour
             if (stolenNoteSprite == null)
                 stolenNoteSprite = director.NotePageSprite;
 
+            smart = director.SmartAttacks;
             if (director.Profile != null)
             {
                 telegraphSeconds = director.Profile.monkeyTelegraphSeconds;
@@ -163,6 +166,8 @@ public sealed class MonkeyHazard : MonoBehaviour
                 break;
 
             case State.LandingRecovery:
+                if (smart && stateTimer < landingRecoverySeconds - 0.12f)
+                    hitTrigger.enabled = false;                   // missed: harmless until its next attack
                 currentArcLift = 0f;
                 if (stateTimer <= 0f)
                     TransitionTo(State.ReturnHome, 1.4f);
@@ -180,7 +185,7 @@ public sealed class MonkeyHazard : MonoBehaviour
 
     private void RunIdleHop(ObjectivePlayer player, Vector2 playerPos, ObstacleDirector director)
     {
-        hitTrigger.enabled = true;
+        hitTrigger.enabled = !smart || cooldownTimer <= 0f;
         stoleNotesThisCycle = false;
         if (noteTransform != null)
             noteTransform.gameObject.SetActive(false);
@@ -196,10 +201,22 @@ public sealed class MonkeyHazard : MonoBehaviour
             return;
 
         Vector2 delta = playerPos - ground;
+        if (director != null)
+            delta.y = director.LaneOffset(roadSegment, playerPos) - director.LaneOffset(roadSegment, ground);
         if (Mathf.Abs(delta.x) <= detectRangeX && Mathf.Abs(delta.y) <= detectRangeY)
         {
             // Lock onto player's CURRENT tile at telegraph start so skilled sidestepping dodges cleanly!
             pounceStartGroundPos = ground;
+            if (smart)
+            {
+                // Aim where the student will be if they keep running. Stopping or changing lane dodges it.
+                if (delta.x > 1f)
+                    return;                                       // already past: no attacks from behind
+                playerPos = director.AlongRoad(roadSegment, playerPos, director.PlayerRunSpeed * (telegraphSeconds + pounceDuration));
+                float jump = Mathf.Clamp(playerPos.x - ground.x, -5f, 5f);        // no giant leaps after a scooter
+                playerPos = director.AlongRoad(roadSegment, playerPos, ground.x + jump - playerPos.x);
+            }
+
             lockedTargetGroundPos = director != null
                 ? director.ClampToRoad(playerPos, roadSegment)
                 : playerPos;
@@ -209,6 +226,10 @@ public sealed class MonkeyHazard : MonoBehaviour
             if (director != null)
                 director.SpawnAlertBadge(transform, new Vector3(0f, 1.35f, 0f), telegraphSeconds);
 
+            if (smart)
+                HazardWarningRing.Show(ref landingMarker, transform.parent, lockedTargetGroundPos);
+            if (smart)
+                hitTrigger.enabled = false;                       // only the landing itself hurts
             TransitionTo(State.Telegraph, telegraphSeconds);
         }
     }
@@ -236,7 +257,7 @@ public sealed class MonkeyHazard : MonoBehaviour
         currentArcLift = Mathf.Sin(t * Mathf.PI) * pounceArcHeight;
 
         // Re-enable hitbox during descent/landing window
-        hitTrigger.enabled = t >= 0.58f;
+        hitTrigger.enabled = t >= (smart ? 0.8f : 0.58f);
         body.MovePosition(groundPos + Vector2.up * currentArcLift);
 
         if (stateTimer <= 0f)
@@ -292,8 +313,12 @@ public sealed class MonkeyHazard : MonoBehaviour
 
     private void LateUpdate()
     {
+        HazardWarningRing.Refresh(landingMarker, currentState == State.Telegraph || currentState == State.ParabolicPounce);
+
         Vector2 groundPos = (Vector2)transform.position - Vector2.up * currentArcLift;
-        int baseOrder = 50 - Mathf.RoundToInt(groundPos.y * 10f);
+        // Sort by lane, not by world height, or the uphill road would hide the monkey.
+        float laneY = ObstacleDirector.Instance != null ? ObstacleDirector.Instance.LaneOffset(roadSegment, groundPos) : groundPos.y;
+        int baseOrder = 50 - Mathf.RoundToInt(laneY * 10f);
         visual.sortingOrder = baseOrder + (currentArcLift > 0.25f ? 6 : 0);
 
         UpdateAnimationFrame();

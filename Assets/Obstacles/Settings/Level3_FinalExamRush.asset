@@ -24,29 +24,30 @@ MonoBehaviour:
   enableTropicalRain: 0
   enableOncomingScooters: 1
   allowWeavingScooters: 1
-  monkeyTelegraphSeconds: 0.35
-  monkeyEnergyCost: 16
+  smartAttacks: 1
+  monkeyTelegraphSeconds: 0.7
+  monkeyEnergyCost: 10
   monkeyStolenSeconds: 2
-  lizardTelegraphSeconds: 0.25
-  lizardSprintSpeed: 7.4
-  lizardEnergyCost: 14
+  lizardTelegraphSeconds: 0.55
+  lizardSprintSpeed: 5.8
+  lizardEnergyCost: 10
   goslingCount: 2
   gooseWaddleSpeed: 1.85
   gooseEnergyCost: 10
-  snakeTelegraphSeconds: 0.4
+  snakeTelegraphSeconds: 0.65
   snakeStrikeSpeed: 9.5
-  snakeImpactEnergyCost: 14
-  snakeVenomTotalDrain: 9
+  snakeImpactEnergyCost: 8
+  snakeVenomTotalDrain: 6
   snakeVenomDuration: 3
-  durianIntervalRange: {x: 4.8, y: 7.6}
-  durianShadowTelegraphSeconds: 0.75
-  durianEnergyCost: 12
+  durianIntervalRange: {x: 7, y: 10}
+  durianShadowTelegraphSeconds: 0.9
+  durianEnergyCost: 10
   puddleSlideDuration: 1.2
   puddleSpeedMultiplier: 0.65
   rainStreakCount: 84
   thunderIntervalRange: {x: 7.5, y: 13.5}
-  scooterIntervalRange: {x: 4, y: 6.8}
+  scooterIntervalRange: {x: 6, y: 9}
   scooterTelegraphSeconds: 0.65
   scooterSpeedRange: {x: 10.2, y: 13.5}
-  scooterEnergyCost: 16
+  scooterEnergyCost: 12
   weavingScooterChance: 0.45

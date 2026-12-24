@@ -87,6 +87,8 @@ public sealed partial class RetroPixelArt
         art.Banner = S("Motto Banner", DrawBanner(84, 30));
         art.BridgeBanner = S("Bridge Banner", DrawHangingBanner(100, 14));
         art.Bench = S("Bench", DrawBench());
+        Palette['C'] = RetroPalette.Hex(0xE8954A);   // cat fur, same as the dorm cat
+        Palette['c'] = RetroPalette.Hex(0xB86A2E);
         art.Cat = S("Sleeping Cat", Grid(CatCurled, 20, 9, 0));
         art.MonkeySit = S("Monkey Sitting", Grid(MonkeySitRows, 14, 12, 0));
         art.MonkeySign = S("Monkey Sign", DrawMonkeySign());
@@ -326,15 +328,29 @@ public sealed partial class RetroPixelArt
         Color bronze = RetroPalette.Hex(0x8C6A3E), bronzeDark = RetroPalette.Hex(0x5E4528), bronzeLight = RetroPalette.Hex(0xB08A52);
         Box(p, 1, 0, 22, 16, Stone);
         Box(p, 1, 16, 22, 17, RetroPalette.Hex(0xB4B4C6));
-        Box(p, 5, 5, 18, 12, RetroPalette.Hex(0x3A3A4C));                           // plaque
-        Box(p, 7, 18, 16, 40, bronze);                                             // long robe
-        Box(p, 14, 18, 16, 40, bronzeDark);
-        Box(p, 5, 30, 7, 38, bronze);                                              // arms
-        Box(p, 16, 30, 18, 38, bronzeDark);
-        Box(p, 8, 41, 15, 48, bronze);                                             // head
-        Box(p, 8, 46, 15, 48, bronzeDark);
-        Box(p, 9, 42, 10, 45, bronzeLight);
-        Box(p, 6, 18, 17, 18, bronzeDark);
+        Box(p, 2, 5, 21, 12, RetroPalette.Hex(0x3A3A4C));                           // plaque
+        Box(p, 7, 18, 10, 28, bronze);                                             // legs and shoes
+        Box(p, 13, 18, 16, 28, bronzeDark);
+        Box(p, 6, 18, 10, 19, bronzeDark);
+        Box(p, 7, 27, 16, 40, bronze);                                             // coat
+        Box(p, 14, 27, 16, 40, bronzeDark);
+        Box(p, 11, 27, 11, 36, bronzeDark);                                        // coat opening and collar
+        Box(p, 10, 37, 12, 40, bronzeLight);
+        Box(p, 8, 29, 8, 38, bronzeLight);
+        Box(p, 5, 29, 6, 39, bronze);                                              // arms
+        Box(p, 17, 29, 18, 39, bronzeDark);
+        Box(p, 5, 27, 6, 28, bronzeLight);                                         // hands
+        Box(p, 17, 27, 19, 28, bronzeLight);
+        Box(p, 20, 18, 20, 29, bronzeDark);                                        // walking stick
+        Box(p, 10, 41, 13, 41, bronzeDark);                                        // neck
+        Box(p, 9, 42, 14, 47, bronze);                                             // head
+        Box(p, 9, 42, 10, 46, bronzeLight);
+        Box(p, 9, 47, 14, 49, bronzeDark);                                         // hair
+        Box(p, 14, 43, 14, 49, bronzeDark);
+        Dot(p, 10, 45, Ink);                                                       // glasses
+        Dot(p, 12, 45, Ink);
+        Dot(p, 11, 45, bronzeDark);
+        Box(p, 11, 43, 12, 43, bronzeDark);
         Outline(p);
         return p;
     }
@@ -638,8 +654,9 @@ public sealed partial class RetroPixelArt
 
         // XMUM main gate with flags, after the dorm.
         Prop(decor, "XMUM Main Gate", art.Gate, 24f, back, OrderBehindTrees);
-        Label(decor, "Gate Name", "XIAMEN UNIVERSITY\nMALAYSIA", new Vector2(24f, back + 1.0f), 1.15f,
+        TextMeshPro gateName = Label(decor, "Gate Name", "XIAMEN UNIVERSITY\nMALAYSIA", new Vector2(24f, back + 1.0f), 1.15f,
             RetroPalette.Hex(0xE8C86A), OrderBehindTrees + 1, 3.4f, font);
+        gateName.transform.localScale = new Vector3(0.88f, 0.88f, 1f);
         foreach (float fx in new[] { 18.2f, 29.8f })
             Mover(Prop(decor, "Flag", art.Flag[0], fx, back, OrderBehindTrees - 1), art.Flag, 0.18f, 0f, default, false, 0f, false);
         Prop(decor, "Monkey Warning Sign", art.MonkeySign, 34.6f, back, OrderFootpath + 2);
@@ -658,8 +675,9 @@ public sealed partial class RetroPixelArt
         Prop(decor, "Bus Stop", art.BusStop, 70.5f, back, OrderBehindTrees + 2);
         Label(decor, "Bus Stop Name", "UNIVERSITI XIAMEN", new Vector2(70.5f, back + 3.1f), 1.1f,
             RetroPalette.Cream, OrderBehindTrees + 3, 3.4f, font);
-        TextMeshPro clock = Label(decor, "Campus Clock", "07:57", new Vector2(74.4f, back + 1.5f), 1.6f,
+        TextMeshPro clock = Label(decor, "Campus Clock", "07:57", new Vector2(71.78f, back + 1.55f), 1.6f,
             RetroPalette.Yellow, OrderBehindTrees + 3, 1.1f, font);
+        clock.transform.localScale = new Vector3(0.85f, 0.85f, 1f);   // fits the bus stop screen
         clock.gameObject.AddComponent<RetroCampusClock>();
         for (int i = 0; i < 3; i++)
             Prop(decor, "Parked E-Scooter " + (i + 1), art.EScooter, 74.6f + i * 0.9f, back - 0.05f, OrderFootpath);
@@ -669,16 +687,16 @@ public sealed partial class RetroPixelArt
         Label(decor, "Food Cart Sign", "NASI LEMAK\nTEH TARIK", new Vector2(105f, back + 1.2f), 0.9f,
             RetroPalette.Ink, OrderBehindTrees + 3, 3.6f, font);
         Mover(Prop(decor, "Cart Steam", art.Steam[0], 107.9f, back + 2.45f, OrderBehindTrees + 3), art.Steam, 0.22f, 0f, default, false, 0f, false);
-        Prop(decor, "Bench", art.Bench, 100.5f, back, OrderBehindTrees + 2);
-        Prop(decor, "Sleeping Cat", art.Cat, 100.5f, back + 0.75f, OrderBehindTrees + 3);
+        Prop(decor, "Bench", art.Bench, 98.6f, back, OrderBehindTrees + 2);
+        Prop(decor, "Sleeping Cat", art.Cat, 98.6f, back + 0.75f, OrderBehindTrees + 3);
         Mover(Prop(decor, "Queue Student", art.Walkers[2][1], 102.3f, back - 0.1f, OrderFootpath), new[] { art.Walkers[2][1] },
             1f, 0f, default, false, 0.06f, false);
         Prop(decor, "Notice Board", art.Bulletin, 95.5f, back, OrderBehindTrees + 2);
-        Label(decor, "Notice", "LOST:\nMY\nSLEEP", new Vector2(95.2f, back + 1.8f), 0.55f, RetroPalette.Ink,
+        Label(decor, "Notice", "LOST:\nMY\nSLEEP", new Vector2(94.96f, back + 1.8f), 0.42f, RetroPalette.Ink,
             OrderBehindTrees + 3, 0.8f, font);
 
         // Library sign on A3 (the real A3 is the library).
-        Label(decor, "Library Sign", "LIBRARY", new Vector2(89.3f, 6.6f), 1.1f, RetroPalette.Cream, -17, 4f, font);
+        Label(decor, "Library Sign", "LIBRARY", new Vector2(86.2f, 5.7f), 1.1f, RetroPalette.Cream, -17, 4f, font);
 
         // Founder's statue and the university motto near A1.
         Prop(decor, "Founder Statue", art.Statue, 142.5f, back, OrderBehindTrees + 2);
@@ -689,7 +707,7 @@ public sealed partial class RetroPixelArt
             RetroPalette.Cream, OrderBehindTrees + 3, 6.6f, font);
 
         // Monkeys watching from the rooftops.
-        (float x, float y)[] roofs = { (13.5f, 8.5f), (89f, 7.35f), (120.5f, 8.6f), (170f, 9.4f) };
+        (float x, float y)[] roofs = { (20.4f, 4.55f), (91.3f, 6.36f), (120.8f, 7.5f), (161.5f, 5.2f) };
         foreach ((float x, float y) in roofs)
             Mover(Prop(decor, "Rooftop Monkey", art.MonkeySit, x, y, -12), new[] { art.MonkeySit }, 1f, 0f, default, false, 0.05f, false);
 

@@ -388,7 +388,6 @@ public sealed partial class RetroPixelArt
         Cloud(70, 190, 12);
         Cloud(230, 230, 9);
         Cloud(345, 170, 14);
-        Cloud(160, 140, 7);
         return p;
     }
 
@@ -510,10 +509,14 @@ public sealed partial class RetroPixelArt
     private static Color[,] DrawRainTree(int w, int h)
     {
         var p = new Color[w, h];
-        Box(p, 16, 0, 19, 24, Wood);
-        Box(p, 19, 0, 19, 24, RetroPalette.Hex(0x5E3A1A));
-        Box(p, 12, 20, 15, 21, Wood);                                               // branches
-        Box(p, 20, 22, 23, 23, Wood);
+        Box(p, 16, 0, 19, 36, Wood);                                                // reaches up into the leaves
+        Box(p, 19, 0, 19, 36, RetroPalette.Hex(0x5E3A1A));
+        Box(p, 14, 0, 21, 1, Wood);                                                 // roots
+        for (int i = 0; i < 8; i++)                                                 // branches
+        {
+            Box(p, 15 - i, 20 + i, 15 - i, 22 + i, Wood);
+            Box(p, 20 + i, 22 + i, 20 + i, 24 + i, RetroPalette.Hex(0x5E3A1A));
+        }
 
         (int x, int y, int r)[] blobs = { (18, 41, 12), (9, 34, 8), (27, 34, 8), (18, 49, 7), (11, 44, 7), (25, 45, 7) };
         foreach ((int cx, int cy, int r) in blobs)

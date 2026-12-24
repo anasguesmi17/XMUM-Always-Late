@@ -49,6 +49,8 @@ public sealed class FurongGooseFamilyHazard : MonoBehaviour
     private float stateTimer;
     private float honkCooldown;
     private float animClock;
+    private bool smart;
+    private const float SmartHonkRange = 7.5f, SmartStepSeconds = 0.6f, SmartGuardSeconds = 2.4f;
 
     public State CurrentState => currentState;
     public bool IgnoreProfileGate => ignoreProfileGate;
@@ -67,6 +69,13 @@ public sealed class FurongGooseFamilyHazard : MonoBehaviour
     private void Start()
     {
         ObstacleDirector director = ObstacleDirector.Instance;
+        smart = director != null && director.SmartAttacks;
+        if (smart)
+        {
+            honkDetectRange = SmartHonkRange;
+            goslingSpacing = 0.62f;
+        }
+
         if (director != null && director.Profile != null)
         {
             goslingCount = director.Profile.goslingCount;
@@ -160,6 +169,12 @@ public sealed class FurongGooseFamilyHazard : MonoBehaviour
                 // Flap wings & honk on spot before brisk protective crossing
                 if (player != null)
                     leaderVisual.flipX = player.transform.position.x < body.position.x;
+                if (smart && player != null)
+                {
+                    GuardLane(player, director, dt);
+                    break;
+                }
+
                 if (stateTimer <= 0f)
                     TransitionTo(State.ProtectiveCrossing, 1.8f);
                 break;
@@ -180,6 +195,28 @@ public sealed class FurongGooseFamilyHazard : MonoBehaviour
         }
 
         UpdateGoslingPositions();
+    }
+
+    // Smart attack: honk, step into the student's lane, then stand there with wings out.
+    // Once the goose stops it never moves again until the student is past, so there is always a way around.
+    private void GuardLane(ObjectivePlayer player, ObstacleDirector director, float dt)
+    {
+        Vector2 current = body.position;
+        if (stateTimer > SmartGuardSeconds - SmartStepSeconds)
+        {
+            Vector2 lanes = director.LaneBounds;
+            float elev = director.GetRoadElevation(roadSegment, current.x);
+            float lane = Mathf.Clamp(player.transform.position.y - elev, lanes.x + 0.18f, lanes.y - 0.15f);
+            Vector2 next = Vector2.MoveTowards(current, new Vector2(current.x, elev + lane), protectiveWaddleSpeed * dt);
+            body.MovePosition(next);
+            RecordBreadcrumb(next);
+        }
+
+        if (stateTimer <= 0f || player.transform.position.x > current.x + 1.2f)
+        {
+            honkCooldown = 3.2f;
+            TransitionTo(State.CalmWaddle, 0f);
+        }
     }
 
     private void StepLeader(float speed, float dt)
@@ -212,7 +249,9 @@ public sealed class FurongGooseFamilyHazard : MonoBehaviour
             return;
 
         Vector2 delta = (Vector2)player.transform.position - body.position;
-        if (Mathf.Abs(delta.x) <= honkDetectRange && Mathf.Abs(delta.y) <= 2.4f)
+        if (smart && delta.x > 0.5f)
+            return;                                               // already past
+        if (Mathf.Abs(delta.x) <= honkDetectRange && Mathf.Abs(delta.y) <= (smart ? 3.4f : 2.4f))
         {
             honkCooldown = 3.2f;
             ObstacleFeedbackBridge.PlaySfx(ObstacleFeedbackBridge.SfxGooseHonk, ObstacleFeedbackBridge.SfxWarning);
@@ -222,7 +261,7 @@ public sealed class FurongGooseFamilyHazard : MonoBehaviour
                 director.SpawnPopup(transform.position + Vector3.up * 1.65f, "HONK!", ObstaclePalette.Yellow, 0.75f, 3.5f, transform);
             }
 
-            TransitionTo(State.HonkTelegraph, honkTelegraphSeconds);
+            TransitionTo(State.HonkTelegraph, smart ? SmartGuardSeconds : honkTelegraphSeconds);
         }
     }
 

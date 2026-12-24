@@ -295,14 +295,14 @@ public sealed class RetroGameUI : MonoBehaviour
         bool atParking = hasPlayer && movement.Segment == PrototypeRoad.Segment.Parking;
 
         string goal = atParking && manager.HasScooter
-            ? "Return left to the junction, then ride uphill"
+            ? road.HasRamp ? "Ride right, up the ramp to LY3" : "Return left to the junction, then ride uphill"
             : objective != null ? objective.description : "Route complete";
 
         string status;
         if (scooterLevel)
             status = atJunction
                 ? movement.ParkingRequested ? "D5 selected | Go right to the scooter" : "Right: LY3 | E or Down: select D5"
-                : manager.HasScooter ? "Riding scooter" : "On foot | D5 scooter optional";
+                : manager.HasScooter ? "Riding scooter" : atParking ? "Follow the arrows to the scooter" : "On foot | D5 scooter optional";
         else if (level == 2)
             status = "Use the shelters to rest"; // rain and shelter have their own badges
         else

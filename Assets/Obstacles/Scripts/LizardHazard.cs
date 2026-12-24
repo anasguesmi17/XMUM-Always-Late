@@ -58,6 +58,8 @@ public sealed class LizardHazard : MonoBehaviour
         anchorPos = body.position;
     }
 
+    private bool dashedAtStudent;
+
     private void Start()
     {
         ObstacleDirector director = ObstacleDirector.Instance;
@@ -119,9 +121,22 @@ public sealed class LizardHazard : MonoBehaviour
             return;
 
         Vector2 delta = (Vector2)player.transform.position - body.position;
+        if (director != null)
+            delta.y = director.LaneOffset(roadSegment, player.transform.position) - director.LaneOffset(roadSegment, body.position);
+        bool smart = director != null && director.SmartAttacks;
+        if (smart && dashedAtStudent)
+        {
+            // One dash per visit: whoever waited for it to pass can now walk by.
+            dashedAtStudent = Mathf.Abs(delta.x) < 12f;
+            return;
+        }
+
+        if (smart && !ReadyToCutOff(delta, director.PlayerRunSpeed))
+            return;
         if (Mathf.Abs(delta.x) > startleRangeX || Mathf.Abs(delta.y) > 3.2f)
             return;
 
+        dashedAtStudent = smart;
         sprintOrigin = body.position;
         Vector2 lanes = director != null ? director.LaneBounds : new Vector2(-2.85f, 0.25f);
         float targetLaneOffset = atUpperKerb ? lanes.x + 0.14f : lanes.y - 0.12f;
@@ -131,6 +146,8 @@ public sealed class LizardHazard : MonoBehaviour
         float targetX = Mathf.Abs(body.position.x - anchorPos.x) > diagonalStrideX * 0.6f
             ? anchorPos.x
             : anchorPos.x + (player.transform.position.x < body.position.x ? diagonalStrideX : -diagonalStrideX * 0.65f);
+        if (smart)
+            targetX = anchorPos.x;                                // straight across the road, so it is easy to read
         float targetElev = director != null ? director.GetRoadElevation(roadSegment, targetX) : 0f;
         sprintTarget = new Vector2(targetX, targetElev + targetLaneOffset);
 
@@ -141,6 +158,16 @@ public sealed class LizardHazard : MonoBehaviour
 
         currentState = State.StartledWiggle;
         stateTimer = telegraphSeconds;
+    }
+
+    // Smart attack: wait, then dash so the lizard crosses the student's lane just as they get there.
+    // Stopping for a moment lets it go past. In its own lane it stays put and has to be walked around.
+    private bool ReadyToCutOff(Vector2 delta, float runSpeed)
+    {
+        float ahead = -delta.x;
+        if (ahead < 0.8f || runSpeed < 1f || Mathf.Abs(delta.y) < 0.6f)
+            return false;
+        return ahead / runSpeed <= telegraphSeconds + Mathf.Abs(delta.y) / sprintSpeed;
     }
 
     private void RunStartledWiggle()
@@ -213,6 +240,8 @@ public sealed class LizardHazard : MonoBehaviour
             return;
 
         ObstacleDirector director = ObstacleDirector.Instance;
+        if (dashedAtStudent && currentState == State.StartledWiggle)
+            return;                                               // still only warning
         if (director != null)
             director.TryHitPlayer(energyCost, $"LIZARD! -{Mathf.RoundToInt(energyCost)}", ObstaclePalette.Red);
         else

@@ -113,6 +113,11 @@ public sealed class OncomingScooterSpawner : MonoBehaviour
         int startLaneIdx = Random.Range(0, DiscreteLaneFractions.Length);
         if (startLaneIdx == lastLaneIndex)
             startLaneIdx = (startLaneIdx + 1) % DiscreteLaneFractions.Length;
+        bool smart = director != null && director.SmartAttacks && !localCorridorDemoMode;
+        if (smart && (director.NearJunction || director.SetPieceActive))
+            yield break;
+        if (smart && Random.value < 0.6f)
+            startLaneIdx = StudentLane(director);                 // more often than not, the student has to move
         lastLaneIndex = startLaneIdx;
 
         int weaveLaneIdx = startLaneIdx;
@@ -200,6 +205,19 @@ public sealed class OncomingScooterSpawner : MonoBehaviour
             weaveTriggerX,
             road,
             segment);
+    }
+
+    private static int StudentLane(ObstacleDirector director)
+    {
+        ObjectivePlayer student = director.Player;
+        if (student == null)
+            return 1;
+
+        PrototypeRoad.Segment on = student.TryGetComponent(out TestPlayerMovement movement)
+            ? movement.Segment : PrototypeRoad.Segment.Approach;
+        Vector2 lanes = director.LaneBounds;
+        float across = Mathf.InverseLerp(lanes.x, lanes.y, director.LaneOffset(on, student.transform.position));
+        return Mathf.Clamp(Mathf.FloorToInt(across * DiscreteLaneFractions.Length), 0, DiscreteLaneFractions.Length - 1);
     }
 
     private float ComputeRightEdgeWorldX(Camera cam)

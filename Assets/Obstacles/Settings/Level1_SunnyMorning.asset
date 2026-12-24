@@ -24,11 +24,12 @@ MonoBehaviour:
   enableTropicalRain: 0
   enableOncomingScooters: 0
   allowWeavingScooters: 0
-  monkeyTelegraphSeconds: 0.35
+  smartAttacks: 1
+  monkeyTelegraphSeconds: 0.7
   monkeyEnergyCost: 12
   monkeyStolenSeconds: 2
-  lizardTelegraphSeconds: 0.25
-  lizardSprintSpeed: 7.4
+  lizardTelegraphSeconds: 0.6
+  lizardSprintSpeed: 5.6
   lizardEnergyCost: 10
   goslingCount: 2
   gooseWaddleSpeed: 1.85

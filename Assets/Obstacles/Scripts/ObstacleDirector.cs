@@ -64,6 +64,21 @@ public sealed class ObstacleDirector : MonoBehaviour
         }
     }
 
+    /// <summary>True while a Level 3 set piece (rolling durians, Monkey King) runs; the random spawners wait.</summary>
+    public bool SetPieceActive { get; set; }
+
+    public bool SmartAttacks => profile != null && profile.smartAttacks;
+
+    /// <summary>How fast the student is running along the road right now (smart attacks aim with this).</summary>
+    public float PlayerRunSpeed
+    {
+        get
+        {
+            ObjectivePlayer p = Player;
+            return p != null && p.TryGetComponent(out Rigidbody2D playerBody) ? playerBody.velocity.x : 0f;
+        }
+    }
+
     public float FinishX => road != null ? road.Finish : fallbackFinishX;
 
     public bool IsNearFinish
@@ -153,6 +168,28 @@ public sealed class ObstacleDirector : MonoBehaviour
         return road != null ? road.Elevation(segment, worldX) : 0f;
     }
 
+    /// <summary>Height above the road centre line, so lanes compare correctly on the uphill road too.</summary>
+    public float LaneOffset(PrototypeRoad.Segment segment, Vector2 worldPos) =>
+        worldPos.y - GetRoadElevation(segment, worldPos.x);
+
+    /// <summary>Where someone ends up after running along the road in the same lane (follows the slope).</summary>
+    public Vector2 AlongRoad(PrototypeRoad.Segment segment, Vector2 worldPos, float distanceX)
+    {
+        float x = worldPos.x + distanceX;
+        return new Vector2(x, GetRoadElevation(segment, x) + LaneOffset(segment, worldPos));
+    }
+
+    /// <summary>At the Level 3 fork, stepping down picks the D5 road, so nothing should force a dodge there.</summary>
+    public bool NearJunction
+    {
+        get
+        {
+            ObjectivePlayer p = Player;
+            return road != null && p != null &&
+                (road.AtJunction(p.transform.position.x) || road.AtJunction(p.transform.position.x + 8f));
+        }
+    }
+
     public Vector2 ClampToRoad(Vector2 worldPos, PrototypeRoad.Segment segment = PrototypeRoad.Segment.Approach)
     {
         Vector2 lanes = LaneBounds;
@@ -187,13 +224,26 @@ public sealed class ObstacleDirector : MonoBehaviour
     /// </summary>
     public void StealCountdownTime(float seconds)
     {
+        if (seconds > 0f)
+            ChangeCountdown(-seconds);
+    }
+
+    /// <summary>Gives seconds back, e.g. for the exam notes in Level 3.</summary>
+    public void AddCountdownTime(float seconds)
+    {
+        if (seconds > 0f)
+            ChangeCountdown(seconds);
+    }
+
+    private void ChangeCountdown(float seconds)
+    {
         GameManager gm = Manager;
         CountdownTimer timer = gm != null ? gm.Timer : null;
-        if (timer == null || seconds <= 0f)
+        if (timer == null)
             return;
 
         bool wasRunning = timer.IsTimerRunning;
-        float nextRemaining = Mathf.Max(1f, timer.RemainingTime - seconds);
+        float nextRemaining = Mathf.Max(1f, timer.RemainingTime + seconds);
         timer.ResetTimer(nextRemaining);
         if (wasRunning && IsPlaying)
             timer.StartTimer();

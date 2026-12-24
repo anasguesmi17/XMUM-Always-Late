@@ -1,18 +1,18 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Extra bedroom details and the animated props for the wake-up introduction:
-// the view through the window (sky, rising sun, rooftops, clouds), a ceiling fan, fairy lights,
+// The animated props for the wake-up introduction:
+// the view through the window (sky, rising sun, rooftops, clouds), fairy lights,
 // a cat, mug steam, laptop code and a sunbeam. All in bedroom art pixels (1 = 8 screen pixels).
 public sealed partial class RetroPixelArt
 {
     // Window glass, in bedroom art pixels.
-    public const int WindowX0 = 142, WindowY0 = 66, WindowX1 = 194, WindowY1 = 114;
+    public const int WindowX0 = 131, WindowY0 = 66, WindowX1 = 179, WindowY1 = 114;
     public const int WindowWidth = WindowX1 - WindowX0 + 1, WindowHeight = WindowY1 - WindowY0 + 1;
 
     public Texture2D WindowSky, WindowClouds;
     public Sprite WindowSun, WindowRoofs, Sunbeam, Bulb, CatAwake;
-    public Sprite[] Fan, CatAsleep, Steam, LaptopCode;
+    public Sprite[] CatAsleep, Steam, LaptopCode;
 
     private static readonly string[] CatCurled =
     {
@@ -54,11 +54,6 @@ public sealed partial class RetroPixelArt
         art.WindowRoofs = SaveSprite("Intro Window Roofs", DrawWindowRoofs());
         art.Sunbeam = SaveSprite("Intro Sunbeam", DrawSunbeam());
         art.Bulb = SaveSprite("Intro Bulb", DrawBulb());
-        art.Fan = new[]
-        {
-            SaveSprite("Intro Fan 1", DrawFan(20)), SaveSprite("Intro Fan 2", DrawFan(13)),
-            SaveSprite("Intro Fan 3", DrawFan(5)), SaveSprite("Intro Fan 4", DrawFan(13)),
-        };
         art.CatAsleep = new[]
         {
             Character("Intro Cat Asleep 1", CatCurled, 0), Character("Intro Cat Asleep 2", CatCurled, 1),
@@ -81,92 +76,12 @@ public sealed partial class RetroPixelArt
     {
         var bulbs = new List<Vector2Int>();
         for (int x = 4; x < RoomWidth; x += 9)
-            if (x < 120 || x > 214)
+            if (LightsAt(x) && LightsAt(x + 1))
                 bulbs.Add(new Vector2Int(x, LightWireY(x) - 3));
         return bulbs;
     }
 
-    private static int LightWireY(int x) => 129 - Mathf.RoundToInt(4f * Mathf.Sin(Mathf.PI * (x % 36) / 36f));
-
-    // ---------- Extra room details (drawn into the bedroom texture) ----------
-
-    private static void DrawRoomDetails(Color[,] p)
-    {
-        Color dark = RetroPalette.Hex(0x6E4520);
-        Color green = RetroPalette.Hex(0x4A8F5F), leaf = RetroPalette.Hex(0x2F6B4F);
-
-        // Fairy-light wire along the top of the wall (bulbs are animated separately).
-        for (int x = 0; x < RoomWidth; x++)
-            if (x < 124 || x > 212)
-                p[x, LightWireY(x)] = Ink;
-
-        // Wall shelf with books and a little plant.
-        FillRect(p, 58, 96, 124, 99, Ink);
-        FillRect(p, 59, 97, 123, 98, Mint);
-        FillRect(p, 64, 92, 66, 96, Ink);
-        FillRect(p, 116, 92, 118, 96, Ink);
-        Color[] books =
-        {
-            RetroPalette.Red, RetroPalette.Hex(0x3FA7D6), RetroPalette.Yellow, RetroPalette.Green,
-            RetroPalette.Orange, RetroPalette.Hex(0x9B7FD1), RetroPalette.Cream
-        };
-        int bx = 61;
-        for (int i = 0; i < 9; i++)
-        {
-            int width = 3 + i % 2, height = 9 + (i * 5) % 6;
-            FillRect(p, bx, 100, bx + width, 100 + height, Ink);
-            FillRect(p, bx + 1, 100, bx + width - 1, 99 + height, books[i % books.Length]);
-            FillRect(p, bx + 1, 96 + height, bx + width - 1, 96 + height, RetroPalette.Cream);
-            bx += width + 1;
-        }
-        FillRect(p, 106, 100, 108, 113, Ink);                         // leaning book
-        FillRect(p, 112, 100, 120, 106, Ink);                         // plant pot
-        FillRect(p, 113, 100, 119, 105, RetroPalette.Orange);
-        foreach (Vector2Int l in new[]
-                 {
-                     new Vector2Int(116, 107), new Vector2Int(114, 109), new Vector2Int(118, 110),
-                     new Vector2Int(116, 112), new Vector2Int(112, 111), new Vector2Int(120, 108)
-                 })
-            FillRect(p, l.x - 1, l.y - 1, l.x + 1, l.y + 1, (l.x + l.y) % 2 == 0 ? green : leaf);
-
-        // Wall calendar with today's exam circled.
-        FillRect(p, 62, 62, 84, 88, Ink);
-        FillRect(p, 63, 63, 83, 87, RetroPalette.Cream);
-        FillRect(p, 63, 82, 83, 87, RetroPalette.Red);
-        for (int row = 0; row < 3; row++)
-        for (int col = 0; col < 5; col++)
-            FillRect(p, 65 + col * 4, 75 - row * 5, 66 + col * 4, 76 - row * 5, RetroPalette.Hex(0x8A8AA8));
-        FillRect(p, 72, 64, 79, 71, RetroPalette.Red);                // circled day
-        FillRect(p, 74, 66, 77, 69, RetroPalette.Cream);
-
-        // Clothes on the floor next to the bed (shirt, pyjama trousers, a sock).
-        FillRect(p, 8, 2, 30, 9, Ink);
-        FillRect(p, 9, 3, 20, 8, RetroPalette.Hex(0x3FA7D6));
-        FillRect(p, 18, 3, 29, 7, RetroPalette.Hex(0x9B7FD1));
-        FillRect(p, 32, 2, 38, 5, Ink);
-        FillRect(p, 33, 3, 37, 4, RetroPalette.Cream);
-
-        // Trainers by the nightstand.
-        foreach (int sx in new[] { 100, 110 })
-        {
-            FillRect(p, sx, 2, sx + 8, 6, Ink);
-            FillRect(p, sx + 1, 3, sx + 7, 5, RetroPalette.Red);
-            FillRect(p, sx + 1, 3, sx + 7, 3, RetroPalette.Cream);
-        }
-
-        // Backpack leaning against the desk.
-        FillRect(p, 190, 2, 204, 24, Ink);
-        FillRect(p, 191, 3, 203, 23, RetroPalette.Red);
-        FillRect(p, 191, 15, 203, 23, RetroPalette.Hex(0xA82834));
-        FillRect(p, 196, 13, 198, 14, RetroPalette.Yellow);
-        FillRect(p, 193, 24, 201, 26, Ink);
-
-        // Coffee mug on the desk (its steam is animated).
-        FillRect(p, 181, 55, 187, 62, Ink);
-        FillRect(p, 182, 56, 186, 61, RetroPalette.Orange);
-        FillRect(p, 188, 57, 189, 60, Ink);
-        FillRect(p, 182, 61, 186, 61, dark);
-    }
+    private static int LightWireY(int x) => 129 - Mathf.RoundToInt(3f * Mathf.Sin(Mathf.PI * (x % 36) / 36f));
 
     // ---------- Window view ----------
 
@@ -253,14 +168,14 @@ public sealed partial class RetroPixelArt
 
     private static Color[,] DrawSunbeam()
     {
-        const int w = 112, h = 66;
+        const int w = 100, h = 58;
         var p = new Color[w, h];
-        var light = new Color(1f, 0.9f, 0.55f, 0.2f);
+        var light = new Color(1f, 0.9f, 0.55f, 0.13f);
         for (int y = 0; y < h; y++)
         {
             int left = 2 + Mathf.RoundToInt(45f * y / (h - 1));
             for (int x = left; x <= left + WindowWidth && x < w; x++)
-                p[x, y] = (x + y) % 7 == 0 ? new Color(1f, 0.95f, 0.7f, 0.3f) : light;
+                p[x, y] = (x + y) % 7 == 0 ? new Color(1f, 0.95f, 0.7f, 0.2f) : light;
         }
 
         return p;
@@ -272,20 +187,6 @@ public sealed partial class RetroPixelArt
     {
         var p = new Color[2, 3];
         Fill(p, Color.white);
-        return p;
-    }
-
-    private static Color[,] DrawFan(int blade)
-    {
-        const int w = 44, h = 16;
-        var p = new Color[w, h];
-        const int c = 21;
-        FillRect(p, c, 8, c + 1, 15, Ink);                                  // rod to the ceiling
-        FillRect(p, c - blade, 4, c + 1 + blade, 7, Ink);                   // blades
-        FillRect(p, c - blade + 1, 5, c + blade, 6, SteelWhite);
-        FillRect(p, c - 3, 2, c + 4, 9, Ink);                               // motor
-        FillRect(p, c - 2, 3, c + 3, 8, RetroPalette.Hex(0x8A8AA8));
-        FillRect(p, c, 0, c + 1, 2, Ink);                                   // light pull
         return p;
     }
 
