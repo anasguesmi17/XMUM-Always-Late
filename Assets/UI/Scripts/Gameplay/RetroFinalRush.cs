@@ -22,7 +22,7 @@ public sealed class RetroFinalRush : MonoBehaviour
     [SerializeField] private Vector2[] noteSpots =
     {
         new Vector2(26f, -2.4f), new Vector2(57f, -0.2f), new Vector2(87f, -2.4f),
-        new Vector2(121f, -0.2f), new Vector2(149f, -2.4f)
+        new Vector2(136f, -0.2f), new Vector2(149f, -2.4f)
     };
     [SerializeField, Min(0f)] private float secondsPerNote = 2f;
     [SerializeField, Min(0f)] private float allNotesEnergy = 25f;

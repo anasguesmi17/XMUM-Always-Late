@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Level 3 clean-up: readable junction signs, the exam hall sign uncovered, a proper end to the D5 spur,
+// Level 3 clean-up: readable junction signs, the exam hall sign uncovered, a ramp from the D5 road up to the hill,
 // marked rest spots, and trees and lamps that no longer overlap. Safe to run again.
 public sealed partial class RetroPixelArt
 {
@@ -24,7 +24,6 @@ public sealed partial class RetroPixelArt
             return;
 
         Sprite pad = SaveLevelSprite("Dry Pad", DrawDryPad(67, 19));
-        Sprite barrier = SaveLevelSprite("Road End Barrier", DrawRoadEnd(9, 96));
         Sprite posts = SaveLevelSprite("Sign Posts", DrawSignPosts(34, 32));
 
         var scene = EditorSceneManager.OpenScene(Level3Scene, OpenSceneMode.Single);
@@ -92,9 +91,6 @@ public sealed partial class RetroPixelArt
         Move(Find("LY3  UPHILL Lettering"), 108.3f, 4.23f);
         SetText("D5  RIGHT SPUR Lettering", "D5 SCOOTER");
         SetText("Prompt Text", "E: RIDE!");
-        MoveX("D5 PARKING", 125.4f);
-        Move(Find("D5 PARKING Lettering"), 125.4f, 1.58f);
-        Prop(extras, "Road End Barrier", barrier, 126.5f, -7f, -37);
 
         void SetText(string name, string text)
         {
@@ -112,10 +108,23 @@ public sealed partial class RetroPixelArt
         // The fork: the D5 road runs in front of the hill, so the hill's kerb no longer cuts across it.
         Prop(extras, "Junction Road", LoadLevelSprite("Junction Road"), 109.2f + 208f / 24f, -4.18f, -38);
 
-        // Scooter parking on the clear part of the D5 road, and the D5 hostel on its own forecourt.
+        // One scooter bay on the clear part of the D5 road. The other two made way for the ramp up to the hill.
         MoveX("Parking Bay 1", 120.2f);
-        MoveX("Parking Bay 2", 122.5f);
-        MoveX("Parking Bay 3", 124.8f);
+        foreach (string gone in new[] { "Parking Bay 2", "Parking Bay 3", "D5 PARKING", "D5 PARKING Lettering" })
+        {
+            Find(gone).gameObject.SetActive(false);
+            EditorUtility.SetDirty(Find(gone).gameObject);
+        }
+
+        const float rampStart = 109.2f + 158f / 12f;                    // on the pixel grid of the road art
+        Prop(extras, "D5 Ramp", LoadLevelSprite("D5 Ramp"), rampStart + 5f, -4.18f - 34f / 12f, -37);
+        PrototypeRoad roadPath = all.Select(t => t.GetComponent<PrototypeRoad>()).First(r => r != null);
+        var ramp = new SerializedObject(roadPath);
+        ramp.FindProperty("rampStart").floatValue = rampStart;
+        ramp.FindProperty("rampGradient").floatValue = 1f;
+        ramp.ApplyModifiedPropertiesWithoutUndo();
+
+        // The D5 hostel on its own forecourt.
         Transform hostel = Find("XMUM_D5_HostelParking");
         MoveX(hostel.name, 141.4f);
         Prop(extras, "D5 Forecourt", LoadLevelSprite("D5 Forecourt"), 126.5f + 246f / 24f, 1.05f - 20f / 12f,
@@ -125,6 +134,11 @@ public sealed partial class RetroPixelArt
         var scooter = new SerializedObject(all.Select(t => t.GetComponent<PrototypeScooter>()).First(s => s != null));
         scooter.FindProperty("maximumHeightDifference").floatValue = 2.6f;
         scooter.ApplyModifiedPropertiesWithoutUndo();
+
+        // Arrows on the road and a marker over the scooter.
+        var guide = new GameObject("Scooter Guide").AddComponent<RetroScooterGuide>();
+        guide.transform.SetParent(extras, false);
+        guide.Configure(LoadLevelSprite("Road Chevron"), LoadLevelSprite("Scooter Marker"));
 
         // Final-level set pieces: exam notes, rolling durians and the Monkey King.
         var rush = new GameObject("Final Rush").AddComponent<RetroFinalRush>();
@@ -168,24 +182,6 @@ public sealed partial class RetroPixelArt
             pixels[x, y] = texture.GetPixel(x, y);
         Object.DestroyImmediate(texture);
         return SaveLevelSprite(name, pixels);
-    }
-
-    // Side view of the kerb that closes the D5 spur, with warning stripes.
-    private static Color[,] DrawRoadEnd(int w, int h)
-    {
-        var p = new Color[w, h];
-        for (int x = 0; x < w; x++)
-        for (int y = 0; y < h; y++)
-            p[x, y] = (x + y) / 6 % 2 == 0 ? RetroPalette.Yellow : RetroPalette.Ink;
-        Box(p, 0, h - 3, w - 1, h - 1, White);
-        for (int y = 0; y < h; y++)
-        {
-            Dot(p, 0, y, RetroPalette.Ink);
-            Dot(p, w - 1, y, RetroPalette.Ink);
-        }
-
-        Box(p, 0, h - 1, w - 1, h - 1, RetroPalette.Ink);
-        return p;
     }
 
     private static Color[,] DrawSignPosts(int w, int h)
