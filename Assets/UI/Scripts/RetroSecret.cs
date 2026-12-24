@@ -1,8 +1,8 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-// A hidden clickable thing on the main menu. Clicking it makes it jump and say something,
-// and counts towards the secrets found (see RetroMenuSecrets).
+// A hidden clickable thing on the main menu or in the bedroom. Clicking it makes it jump and say something,
+// and counts towards the secrets found (see RetroSecretHost).
 public sealed class RetroSecret : MonoBehaviour, IPointerClickHandler
 {
     [SerializeField] private string id = "secret";
@@ -39,7 +39,7 @@ public sealed class RetroSecret : MonoBehaviour, IPointerClickHandler
     public void OnPointerClick(PointerEventData click)
     {
         bounce = 1f;
-        GetComponentInParent<RetroMenuSecrets>().Found(this);
+        GetComponentInParent<RetroSecretHost>().Found(this);
     }
 
     private void Update()

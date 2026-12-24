@@ -1,6 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // The wake-up introduction: the student sleeps, the alarm rings at 7:57, they jump out of bed,
@@ -182,7 +184,18 @@ public sealed class RetroIntro : MonoBehaviour
 
     private static bool Pressed() =>
         Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) ||
-        Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0);
+        Input.GetKeyDown(KeyCode.Space) || (Input.GetMouseButtonDown(0) && !OverSecret());
+
+    // Clicking a hidden thing in the room must not also skip the story text.
+    private static bool OverSecret()
+    {
+        if (EventSystem.current == null)
+            return false;
+        var pointer = new PointerEventData(EventSystem.current) { position = Input.mousePosition };
+        var hits = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(pointer, hits);
+        return hits.Count > 0 && hits[0].gameObject.GetComponent<RetroSecret>() != null;
+    }
 
     private void Leave()
     {

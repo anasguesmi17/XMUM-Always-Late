@@ -123,17 +123,35 @@ public static class RetroIntroBuilder
             light.gameObject.AddComponent<RetroColorCycle>().Configure(lights, 0.45f, bulbIndex++);
         }
 
-        // Ceiling fan, laptop code, mug steam.
-        Animate(Art(shake, "Ceiling Fan", art.Fan[0], 66, 119), art.Fan, 0.07f);
-        Animate(Art(shake, "Laptop Screen", art.LaptopCode[0], 196, 58), art.LaptopCode, 0.35f);
-        Animate(Art(shake, "Mug Steam", art.Steam[0], 181, 63), art.Steam, 0.25f);
+        // Cold air, laptop code, mug steam.
+        Animate(Art(shake, "Cold Air", art.AirFlow[0], 86, 99), art.AirFlow, 0.3f);
+        Image laptop = Art(shake, "Laptop Screen", art.LaptopCode[0], 198, 58);
+        Animate(laptop, art.LaptopCode, 0.35f);
+        Animate(Art(shake, "Mug Steam", art.Steam[0], 213, 62), art.Steam, 0.25f);
+
+        // Things to find in the room.
+        Secret(laptop, "laptop", RetroAudio.Type, "ASSIGNMENT: 99% DONE. IT HAS BEEN 99% SINCE FRIDAY.");
+        Secret(Art(shake, "Wanted Poster", art.SecretPoster, 45, 76), "poster", RetroAudio.Warning,
+            "WANTED: THE MONKEY WHO STOLE MY NASI LEMAK.");
+        Secret(Art(shake, "Sticky Note", art.SecretNote, 154, 47), "note", RetroAudio.Pop,
+            "ROOMMATE: \"I LEFT AT 7. YOU SAID 5 MORE MINUTES.\"");
+        Secret(Art(shake, "Cup Noodles", art.SecretNoodles, 211, 75), "noodles", RetroAudio.Pop,
+            "READY IN 3 MINUTES. SO IS YOUR EXAM.");
+        Secret(Art(shake, "Trophy", art.SecretTrophy, 210, 90), "trophy", RetroAudio.Coin,
+            "1ST PLACE: LATEST STUDENT OF THE YEAR.");
+        Secret(Art(shake, "Blue Umbrella", art.SecretUmbrella, 229, 66), "umbrella", RetroAudio.Coin,
+            "SO THAT'S WHERE IT WAS! YOU WILL FORGET IT AGAIN.");
+        Secret(Art(shake, "Gecko", art.SecretGecko, 194, 108), "gecko", RetroAudio.Pop,
+            "CICAK: LIVES HERE. PAYS NO RENT.");
 
         // The cat sleeping by the wardrobe; it wakes up with the alarm.
-        GameObject catAsleep = Art(shake, "Cat Asleep", art.CatAsleep[0], 214, 3).gameObject;
+        GameObject catAsleep = Art(shake, "Cat Asleep", art.CatAsleep[0], 193, 4).gameObject;
         Animate(catAsleep.GetComponent<Image>(), art.CatAsleep, 0.8f);
-        GameObject catAwake = Art(shake, "Cat Awake", art.CatAwake, 218, 3).gameObject;
+        Image catAwakeImage = Art(shake, "Cat Awake", art.CatAwake, 197, 4);
+        Secret(catAwakeImage, "cat", RetroAudio.Pop, "MEOW. BREAKFAST FIRST, EXAM LATER.");
+        GameObject catAwake = catAwakeImage.gameObject;
 
-        GameObject awake = Art(shake, "Student Awake", art.StudentAwake, 18, 44).gameObject;
+        GameObject awake = Art(shake, "Student Awake", art.StudentAwake, 25, 43).gameObject;
         Art(shake, "Bed", art.Bed, 6, 24);
         Image asleepImage = Art(shake, "Student Asleep", art.StudentAsleep, 16, 40);
         asleepImage.gameObject.AddComponent<RetroBob>().Configure(S, 1.8f);   // breathing
@@ -142,6 +160,7 @@ public static class RetroIntroBuilder
         Image clock = Art(shake, "Alarm Clock", art.AlarmClock, 99, 47);
         clock.rectTransform.pivot = new Vector2(0.5f, 0f);
         clock.rectTransform.anchoredPosition += new Vector2(clock.rectTransform.sizeDelta.x / 2f, 0f);
+        Secret(clock, "clock", RetroAudio.Alarm, "SNOOZED 5 TIMES. IT HAS GIVEN UP ON YOU.");
 
         // Morning light through the window.
         Image beam = Art(shake, "Sunbeam", art.Sunbeam, WindowBeamX, 0);
@@ -158,7 +177,7 @@ public static class RetroIntroBuilder
         darkness.alpha = 0.8f;
         // Labels stay bright above the dark room.
         Image badge = kit.Panel(shake, "Clock Badge", Vector2.zero, new Vector2(220, 74), RetroPalette.Ink, 6f);
-        Corner(badge.rectTransform, new Vector2(110 * S, 78 * S));
+        Corner(badge.rectTransform, new Vector2(110 * S, 75 * S));
         TextMeshProUGUI time = kit.Title(badge.transform, "Time", "07:56", 34, RetroPalette.Red, new Vector2(0, 2),
             new Vector2(210, 70));
 
@@ -174,7 +193,7 @@ public static class RetroIntroBuilder
 
         TextMeshProUGUI surprise = kit.Title(shake, "Surprise", "!", 72, RetroPalette.Red, Vector2.zero,
             new Vector2(80, 100), true);
-        Corner(surprise.rectTransform, new Vector2(26 * S, 62 * S));
+        Corner(surprise.rectTransform, new Vector2(34 * S, 68 * S));
 
 
         // Story text box along the bottom.
@@ -186,10 +205,14 @@ public static class RetroIntroBuilder
             new Vector2(1040, 140));
         caption.lineSpacing = 30f;
         TextMeshProUGUI prompt = kit.Body(box.transform, "Prompt", "PRESS ENTER TO RUN!  >", 36, RetroPalette.Yellow,
-            new Vector2(270, -70), new Vector2(520, 44), TextAlignmentOptions.Right);
+            new Vector2(290, -70), new Vector2(480, 44), TextAlignmentOptions.Right);
         prompt.gameObject.AddComponent<RetroBlink>().Configure(0.5f, 0.3f);
-        kit.Body(box.transform, "Hint", "ENTER / CLICK: NEXT", 28, RetroPalette.Hex(0x8A8AA8), new Vector2(-330, -72),
-            new Vector2(400, 40), TextAlignmentOptions.Left);
+        TextMeshProUGUI hint = kit.Body(box.transform, "Hint", "ENTER: NEXT", 28, RetroPalette.Hex(0x8A8AA8),
+            new Vector2(-265, -72), new Vector2(530, 40), TextAlignmentOptions.Left);
+        TextMeshProUGUI secretLine = kit.Body(box.transform, "Secret Line", "", 34, RetroPalette.Yellow,
+            new Vector2(0, -70), new Vector2(1060, 44), TextAlignmentOptions.Center);
+        root.AddComponent<RetroRoomSecrets>().Configure(box.gameObject, hint, prompt, secretLine,
+            root.GetComponentsInChildren<RetroSecret>(true).Length);
 
         // On a dark plate so it stays readable on the bright dorm wall.
         Image skipPlate = kit.Panel(root.transform, "Skip Plate", Vector2.zero, new Vector2(210, 60), RetroPalette.Slate, 6f);
@@ -245,6 +268,8 @@ public static class RetroIntroBuilder
         sun.gameObject.AddComponent<RetroDrift>().Configure(new Vector2(0f, 1.2f * S), 20 * S, S);
 
         Art(view, "Rooftops", art.WindowRoofs, 0, 0);
+        Secret(Art(view, "Window Monkey", art.SecretMonkey, 28, 0), "monkey", RetroAudio.Warning,
+            "HE KNOWS YOU HAVE SNACKS. HE IS WAITING OUTSIDE.");
 
         RawImage clouds = RetroUIKit.Stretch(RetroUIKit.Node("Clouds", view)).gameObject.AddComponent<RawImage>();
         clouds.texture = art.WindowClouds;
@@ -262,6 +287,21 @@ public static class RetroIntroBuilder
             bird.gameObject.AddComponent<RetroRunner>()
                 .Configure(frames, 0.15f, -55f - i * 15f, 60f, 0f, 1f, RetroPixelArt.Scale);
         }
+    }
+
+    // Makes something in the room clickable. It grows from its middle when clicked.
+    private static void Secret(Image image, string id, string sound, string line)
+    {
+        RectTransform rect = image.rectTransform;
+        var centre = new Vector2(0.5f, 0.5f);
+        if (id != "clock")                                      // the clock swings around its feet
+        {
+            rect.anchoredPosition += Vector2.Scale(rect.sizeDelta, centre - rect.pivot);
+            rect.pivot = centre;
+        }
+
+        image.raycastTarget = true;
+        image.gameObject.AddComponent<RetroSecret>().Configure(id, sound, false, new[] { line });
     }
 
     // Flips an image through its frames in place.
