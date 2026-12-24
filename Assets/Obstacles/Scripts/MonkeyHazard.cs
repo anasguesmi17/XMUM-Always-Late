@@ -201,6 +201,8 @@ public sealed class MonkeyHazard : MonoBehaviour
             return;
 
         Vector2 delta = playerPos - ground;
+        if (director != null)
+            delta.y = director.LaneOffset(roadSegment, playerPos) - director.LaneOffset(roadSegment, ground);
         if (Mathf.Abs(delta.x) <= detectRangeX && Mathf.Abs(delta.y) <= detectRangeY)
         {
             // Lock onto player's CURRENT tile at telegraph start so skilled sidestepping dodges cleanly!
@@ -210,7 +212,9 @@ public sealed class MonkeyHazard : MonoBehaviour
                 // Aim where the student will be if they keep running. Stopping or changing lane dodges it.
                 if (delta.x > 1f)
                     return;                                       // already past: no attacks from behind
-                playerPos.x += director.PlayerRunSpeed * (telegraphSeconds + pounceDuration);
+                playerPos = director.AlongRoad(roadSegment, playerPos, director.PlayerRunSpeed * (telegraphSeconds + pounceDuration));
+                float jump = Mathf.Clamp(playerPos.x - ground.x, -5f, 5f);        // no giant leaps after a scooter
+                playerPos = director.AlongRoad(roadSegment, playerPos, ground.x + jump - playerPos.x);
             }
 
             lockedTargetGroundPos = director != null
@@ -312,7 +316,9 @@ public sealed class MonkeyHazard : MonoBehaviour
         HazardWarningRing.Refresh(landingMarker, currentState == State.Telegraph || currentState == State.ParabolicPounce);
 
         Vector2 groundPos = (Vector2)transform.position - Vector2.up * currentArcLift;
-        int baseOrder = 50 - Mathf.RoundToInt(groundPos.y * 10f);
+        // Sort by lane, not by world height, or the uphill road would hide the monkey.
+        float laneY = ObstacleDirector.Instance != null ? ObstacleDirector.Instance.LaneOffset(roadSegment, groundPos) : groundPos.y;
+        int baseOrder = 50 - Mathf.RoundToInt(laneY * 10f);
         visual.sortingOrder = baseOrder + (currentArcLift > 0.25f ? 6 : 0);
 
         UpdateAnimationFrame();

@@ -58,6 +58,8 @@ public sealed class LizardHazard : MonoBehaviour
         anchorPos = body.position;
     }
 
+    private bool dashedAtStudent;
+
     private void Start()
     {
         ObstacleDirector director = ObstacleDirector.Instance;
@@ -119,12 +121,22 @@ public sealed class LizardHazard : MonoBehaviour
             return;
 
         Vector2 delta = (Vector2)player.transform.position - body.position;
+        if (director != null)
+            delta.y = director.LaneOffset(roadSegment, player.transform.position) - director.LaneOffset(roadSegment, body.position);
         bool smart = director != null && director.SmartAttacks;
+        if (smart && dashedAtStudent)
+        {
+            // One dash per visit: whoever waited for it to pass can now walk by.
+            dashedAtStudent = Mathf.Abs(delta.x) < 12f;
+            return;
+        }
+
         if (smart && !ReadyToCutOff(delta, director.PlayerRunSpeed))
             return;
         if (Mathf.Abs(delta.x) > startleRangeX || Mathf.Abs(delta.y) > 3.2f)
             return;
 
+        dashedAtStudent = smart;
         sprintOrigin = body.position;
         Vector2 lanes = director != null ? director.LaneBounds : new Vector2(-2.85f, 0.25f);
         float targetLaneOffset = atUpperKerb ? lanes.x + 0.14f : lanes.y - 0.12f;
@@ -228,6 +240,8 @@ public sealed class LizardHazard : MonoBehaviour
             return;
 
         ObstacleDirector director = ObstacleDirector.Instance;
+        if (dashedAtStudent && currentState == State.StartledWiggle)
+            return;                                               // still only warning
         if (director != null)
             director.TryHitPlayer(energyCost, $"LIZARD! -{Mathf.RoundToInt(energyCost)}", ObstaclePalette.Red);
         else

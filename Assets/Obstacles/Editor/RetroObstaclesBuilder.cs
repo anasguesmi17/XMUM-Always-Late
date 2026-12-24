@@ -223,14 +223,22 @@ public static partial class RetroObstaclesBuilder
             p.enableTropicalRain = false;
             p.enableOncomingScooters = true;
             p.allowWeavingScooters = true;
-            p.monkeyEnergyCost = 16f;
-            p.lizardEnergyCost = 14f;
-            p.snakeImpactEnergyCost = 14f;
-            p.durianIntervalRange = new Vector2(4.8f, 7.6f);
-            p.scooterIntervalRange = new Vector2(4.0f, 6.8f);
+            p.smartAttacks = true;
+            p.monkeyTelegraphSeconds = 0.7f;
+            p.monkeyEnergyCost = 10f;
+            p.lizardTelegraphSeconds = 0.55f;
+            p.lizardSprintSpeed = 5.8f;
+            p.lizardEnergyCost = 10f;
+            p.snakeTelegraphSeconds = 0.65f;
+            p.snakeImpactEnergyCost = 8f;
+            p.snakeVenomTotalDrain = 6f;
+            p.durianShadowTelegraphSeconds = 0.9f;
+            p.durianEnergyCost = 10f;
+            p.durianIntervalRange = new Vector2(7f, 10f);
+            p.scooterIntervalRange = new Vector2(6f, 9f);
             p.scooterTelegraphSeconds = 0.65f;
             p.scooterSpeedRange = new Vector2(10.2f, 13.5f);
-            p.scooterEnergyCost = 16f;
+            p.scooterEnergyCost = 12f;
             p.weavingScooterChance = 0.45f;
         });
 
@@ -918,16 +926,20 @@ public static partial class RetroObstaclesBuilder
         {
             // Level 3: SWE 305 Final Exam Rush (LY5 -> Guardhouse Junction [109.2] -> D5 Detour / Uphill -> LY3 [206.2])
             SpawnPlaced(assets.MonkeyPrefab, container, "Rush_Monkey_1", new Vector2(31f, -0.85f));
-            SpawnPlaced(assets.SnakePrefab, container, "Rush_BushSnake_1", new Vector2(46f, -2.95f));
+            SpawnPlaced(assets.SnakePrefab, container, "Rush_BushSnake_1", new Vector2(45f, -2.95f));
             SpawnPlaced(assets.LizardPrefab, container, "Rush_Lizard_1", new Vector2(64f, -0.55f));
-            SpawnPlaced(assets.MonkeyPrefab, container, "Junction_Monkey", new Vector2(92f, -1.45f));
+            SpawnPlaced(assets.MonkeyPrefab, container, "Rush_Monkey_2", new Vector2(72f, -1.7f));
+            SpawnPlaced(assets.SnakePrefab, container, "Rush_BushSnake_2", new Vector2(81f, 0.35f));
+            SpawnPlaced(assets.MonkeyPrefab, container, "Junction_Monkey", new Vector2(92f, -0.85f));
 
             // Uphill hazards aligned with PrototypeRoad Segment.Exam elevation!
-            PlaceUphillHazard(assets.LizardPrefab, container, road, "Uphill_Lizard_1", 125f, -0.85f);
-            PlaceUphillHazard(assets.MonkeyPrefab, container, road, "Uphill_Monkey_1", 138f, -1.25f);
+            PlaceUphillHazard(assets.LizardPrefab, container, road, "Uphill_Lizard_1", 127f, -0.55f);
+            PlaceUphillHazard(assets.MonkeyPrefab, container, road, "Uphill_Monkey_1", 140f, -0.85f);
             PlaceUphillHazard(assets.SnakePrefab, container, road, "Crest_BushSnake", 158f, 0.35f);
-            PlaceUphillHazard(assets.LizardPrefab, container, road, "LY3_Lizard", 178f, -1.95f);
-            PlaceUphillHazard(assets.MonkeyPrefab, container, road, "LY3_Final_Monkey", 192f, -0.75f);
+            PlaceUphillHazard(assets.LizardPrefab, container, road, "Crest_Lizard", 165f, -2.4f);
+            PlaceUphillHazard(assets.LizardPrefab, container, road, "LY3_Lizard", 179f, -1.95f);
+            PlaceUphillHazard(assets.MonkeyPrefab, container, road, "LY3_Final_Monkey", 187f, -0.75f);
+            PlaceUphillHazard(assets.SnakePrefab, container, road, "LY3_BushSnake", 195f, -2.95f);
         }
     }
 

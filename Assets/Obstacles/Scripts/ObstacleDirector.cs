@@ -165,6 +165,28 @@ public sealed class ObstacleDirector : MonoBehaviour
         return road != null ? road.Elevation(segment, worldX) : 0f;
     }
 
+    /// <summary>Height above the road centre line, so lanes compare correctly on the uphill road too.</summary>
+    public float LaneOffset(PrototypeRoad.Segment segment, Vector2 worldPos) =>
+        worldPos.y - GetRoadElevation(segment, worldPos.x);
+
+    /// <summary>Where someone ends up after running along the road in the same lane (follows the slope).</summary>
+    public Vector2 AlongRoad(PrototypeRoad.Segment segment, Vector2 worldPos, float distanceX)
+    {
+        float x = worldPos.x + distanceX;
+        return new Vector2(x, GetRoadElevation(segment, x) + LaneOffset(segment, worldPos));
+    }
+
+    /// <summary>At the Level 3 fork, stepping down picks the D5 road, so nothing should force a dodge there.</summary>
+    public bool NearJunction
+    {
+        get
+        {
+            ObjectivePlayer p = Player;
+            return road != null && p != null &&
+                (road.AtJunction(p.transform.position.x) || road.AtJunction(p.transform.position.x + 8f));
+        }
+    }
+
     public Vector2 ClampToRoad(Vector2 worldPos, PrototypeRoad.Segment segment = PrototypeRoad.Segment.Approach)
     {
         Vector2 lanes = LaneBounds;

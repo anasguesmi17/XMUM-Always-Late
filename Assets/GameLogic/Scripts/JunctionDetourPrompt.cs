@@ -21,17 +21,31 @@ public sealed class JunctionDetourPrompt : MonoBehaviour
         label = sign.AddComponent<TextMeshPro>();
         label.font = font != null ? font : TMP_Settings.defaultFontAsset;
         label.alignment = TextAlignmentOptions.Center;
-        label.rectTransform.sizeDelta = new Vector2(19, 3);
         label.enableWordWrapping = false;
-        label.enableAutoSizing = true;
-        label.fontSizeMin = 2;
-        label.fontSizeMax = 5;
-        label.lineSpacing = 10;
-        label.sortingOrder = 200;
+        label.fontSize = 3;
+        label.lineSpacing = 60;
+        label.sortingOrder = 202;
+        int title = message.IndexOf('\n');
+        label.text = title < 0 ? message
+            : "<color=#FFE276>" + message.Substring(0, title) + "</color>" + message.Substring(title);
+
+        // A solid board behind the text. (Highlight tags are drawn over the letters and hid them.)
+        Vector2 size = label.GetPreferredValues(label.text, 100f, 100f);
+        label.rectTransform.sizeDelta = size;
+        AddBoard(sign.transform, size + new Vector2(1.3f, 1.1f), new Color32(0xF4, 0xE9, 0xC9, 0xFF), 200);
+        AddBoard(sign.transform, size + new Vector2(1.05f, 0.85f), new Color32(0x10, 0x16, 0x2B, 0xFF), 201);
         sign.SetActive(false);
-        label.text = "<mark=#10162BFA><color=#FFE276>" +
-            message.Replace("\n", "</color></mark>\n<mark=#10162BFA><color=#FFFFFF>") +
-            "</color></mark>";
+    }
+
+    private static void AddBoard(Transform parent, Vector2 size, Color color, int order)
+    {
+        var board = new GameObject("Board").AddComponent<SpriteRenderer>();
+        board.transform.SetParent(parent, false);
+        board.transform.localScale = new Vector3(size.x, size.y, 1f);
+        Texture2D white = Texture2D.whiteTexture;
+        board.sprite = Sprite.Create(white, new Rect(0, 0, white.width, white.height), new Vector2(0.5f, 0.5f), white.width);
+        board.color = color;
+        board.sortingOrder = order;
     }
 
     private void LateUpdate()

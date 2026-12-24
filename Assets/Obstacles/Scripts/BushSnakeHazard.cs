@@ -193,7 +193,7 @@ public sealed class BushSnakeHazard : MonoBehaviour
             // Wait until the running student will be passing the bush when the bite lands.
             if (playerPos.x > bushHomeWorldPos.x + 1f)
                 return;                                           // already past: no bites from behind
-            playerPos.x += director.PlayerRunSpeed * (telegraphSeconds + maxStrikeDistance / strikeSpeed);
+            playerPos = director.AlongRoad(roadSegment, playerPos, director.PlayerRunSpeed * (telegraphSeconds + maxStrikeDistance / strikeSpeed));
             if (Mathf.Abs(playerPos.x - bushHomeWorldPos.x) > 1.1f)
                 return;
         }
@@ -273,7 +273,10 @@ public sealed class BushSnakeHazard : MonoBehaviour
         UpdateBushWorldPlacement(bushRustleX);
         HazardWarningRing.Refresh(strikeMarker, currentState == State.BushRustleTelegraph || currentState == State.LinearStrike);
 
-        int snakeOrder = 50 - Mathf.RoundToInt(transform.position.y * 10f);
+        // Sort by lane, not by world height, or the uphill road would hide the snake.
+        ObstacleDirector director = ObstacleDirector.Instance;
+        float laneY = director != null ? director.LaneOffset(roadSegment, transform.position) : transform.position.y;
+        int snakeOrder = 50 - Mathf.RoundToInt(laneY * 10f);
         snakeVisual.sortingOrder = snakeOrder;
 
         if (snakeStrikeFrames != null && snakeStrikeFrames.Length > 0)
@@ -304,7 +307,9 @@ public sealed class BushSnakeHazard : MonoBehaviour
         {
             if (vergeBushSprite != null && bushRenderer.sprite == null)
                 bushRenderer.sprite = vergeBushSprite;
-            int bushBaseOrder = 50 - Mathf.RoundToInt(bushHomeWorldPos.y * 10f);
+            ObstacleDirector director = ObstacleDirector.Instance;
+            float homeLaneY = director != null ? director.LaneOffset(roadSegment, bushHomeWorldPos) : bushHomeWorldPos.y;
+            int bushBaseOrder = 50 - Mathf.RoundToInt(homeLaneY * 10f);
             bushRenderer.sortingOrder = anchoredAtTopVerge ? bushBaseOrder - 1 : bushBaseOrder + 2;
         }
     }
