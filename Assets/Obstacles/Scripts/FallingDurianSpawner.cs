@@ -91,7 +91,7 @@ public sealed class FallingDurianSpawner : MonoBehaviour
 
         if (director != null && director.SmartAttacks)
         {
-            if (director.NearJunction)
+            if (director.NearJunction || director.SetPieceActive)
                 return null;
 
             // Fall where the student is heading, but never through a shelter roof.

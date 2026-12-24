@@ -114,7 +114,7 @@ public sealed class OncomingScooterSpawner : MonoBehaviour
         if (startLaneIdx == lastLaneIndex)
             startLaneIdx = (startLaneIdx + 1) % DiscreteLaneFractions.Length;
         bool smart = director != null && director.SmartAttacks && !localCorridorDemoMode;
-        if (smart && director.NearJunction)
+        if (smart && (director.NearJunction || director.SetPieceActive))
             yield break;
         if (smart && Random.value < 0.6f)
             startLaneIdx = StudentLane(director);                 // more often than not, the student has to move

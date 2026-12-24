@@ -57,6 +57,14 @@ public sealed class PrototypeRoad : MonoBehaviour
     public float Elevation(Segment segment, float x) =>
         segment == Segment.Exam ? Mathf.Clamp((x - junction) * HillGradient, 0f, hillRise) : 0f;
 
+    /// <summary>Tilt of the road surface in degrees, eased over the bends so wheels do not snap.</summary>
+    public float SlopeAngle(Segment segment, float x)
+    {
+        const float wheelbase = 1.6f;
+        float rise = Elevation(segment, x + wheelbase * 0.5f) - Elevation(segment, x - wheelbase * 0.5f);
+        return Mathf.Atan2(rise, wheelbase) * Mathf.Rad2Deg;
+    }
+
     public float LaneOffset(Segment segment, Vector2 position) => position.y - Elevation(segment, position.x);
 
     public Vector2 Step(Vector2 position, ref Segment segment, Vector2 input, float distance, float laneSpeed, bool parkingRequested = false)

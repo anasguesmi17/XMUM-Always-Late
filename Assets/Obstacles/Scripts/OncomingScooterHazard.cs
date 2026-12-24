@@ -130,6 +130,8 @@ public sealed class OncomingScooterHazard : MonoBehaviour
 
         float elev = road != null ? road.Elevation(roadSegment, nextX) : 0f;
         body.MovePosition(new Vector2(nextX, elev + currentLaneOffset));
+        if (road != null)
+            transform.rotation = Quaternion.Euler(0f, 0f, road.SlopeAngle(roadSegment, nextX));
     }
 
     private void Update()

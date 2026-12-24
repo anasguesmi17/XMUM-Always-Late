@@ -30,6 +30,11 @@ public sealed partial class RetroPixelArt
         var scene = EditorSceneManager.OpenScene(Level3Scene, OpenSceneMode.Single);
         foreach (GameObject old in scene.GetRootGameObjects().Where(g => g.name == Level3Extras).ToArray())
             Object.DestroyImmediate(old);
+        // The Monkey King replaces the last three animals.
+        string[] replaced = { "LY3_Lizard", "LY3_Final_Monkey", "LY3_BushSnake" };
+        foreach (Transform animal in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true))
+                     .Where(t => replaced.Contains(t.name)).ToArray())
+            Object.DestroyImmediate(animal.gameObject);
         Transform[] all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToArray();
         Transform extras = new GameObject(Level3Extras).transform;
 
@@ -89,7 +94,7 @@ public sealed partial class RetroPixelArt
         SetText("Prompt Text", "E: RIDE!");
         MoveX("D5 PARKING", 125.4f);
         Move(Find("D5 PARKING Lettering"), 125.4f, 1.58f);
-        Prop(extras, "Road End Barrier", barrier, 126.5f, -7f, -38);
+        Prop(extras, "Road End Barrier", barrier, 126.5f, -7f, -37);
 
         void SetText(string name, string text)
         {
@@ -103,6 +108,30 @@ public sealed partial class RetroPixelArt
             "WHICH WAY?\nRIGHT: STRAIGHT TO LY3, STEEP HILL\nE OR DOWN: FREE E-SCOOTER AT D5";
         prompt.FindProperty("height").floatValue = 6.4f;
         prompt.ApplyModifiedPropertiesWithoutUndo();
+
+        // The fork: the D5 road runs in front of the hill, so the hill's kerb no longer cuts across it.
+        Prop(extras, "Junction Road", LoadLevelSprite("Junction Road"), 109.2f + 208f / 24f, -4.18f, -38);
+
+        // Scooter parking on the clear part of the D5 road, and the D5 hostel on its own forecourt.
+        MoveX("Parking Bay 1", 120.2f);
+        MoveX("Parking Bay 2", 122.5f);
+        MoveX("Parking Bay 3", 124.8f);
+        Transform hostel = Find("XMUM_D5_HostelParking");
+        MoveX(hostel.name, 141.4f);
+        Prop(extras, "D5 Forecourt", LoadLevelSprite("D5 Forecourt"), 126.5f + 246f / 24f, 1.05f - 20f / 12f,
+            hostel.GetComponentInChildren<SpriteRenderer>().sortingOrder);
+
+        // Reachable from every lane: choosing D5 with the Down key puts the student in the bottom one.
+        var scooter = new SerializedObject(all.Select(t => t.GetComponent<PrototypeScooter>()).First(s => s != null));
+        scooter.FindProperty("maximumHeightDifference").floatValue = 2.6f;
+        scooter.ApplyModifiedPropertiesWithoutUndo();
+
+        // Final-level set pieces: exam notes, rolling durians and the Monkey King.
+        var rush = new GameObject("Final Rush").AddComponent<RetroFinalRush>();
+        rush.transform.SetParent(extras, false);
+        rush.Configure(LoadLevelSprite("Exam Note"), LoadLevelSprite("Giant Durian"),
+            AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Obstacles/Sprites/Durian_Fruit.png"),
+            new[] { LoadLevelSprite("Monkey King 1"), LoadLevelSprite("Monkey King 2") }, LoadLevelSprite("Monkey King Throw"));
 
         // Shelters: clear of the campus building, with the rest spot marked on the road.
         MoveX("Road Shelter", 55.2f);
@@ -126,6 +155,19 @@ public sealed partial class RetroPixelArt
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         Debug.Log("Level 3 signs and background polished.");
+    }
+
+    // Hand-drawn sprites that already exist as PNG files: only makes sure they are imported like the rest.
+    private static Sprite LoadLevelSprite(string name)
+    {
+        var texture = new Texture2D(2, 2);
+        texture.LoadImage(System.IO.File.ReadAllBytes(LevelFolder + "/" + name + ".png"));
+        var pixels = new Color[texture.width, texture.height];
+        for (int x = 0; x < texture.width; x++)
+        for (int y = 0; y < texture.height; y++)
+            pixels[x, y] = texture.GetPixel(x, y);
+        Object.DestroyImmediate(texture);
+        return SaveLevelSprite(name, pixels);
     }
 
     // Side view of the kerb that closes the D5 spur, with warning stripes.

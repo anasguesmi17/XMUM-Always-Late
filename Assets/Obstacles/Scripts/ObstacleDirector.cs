@@ -64,6 +64,9 @@ public sealed class ObstacleDirector : MonoBehaviour
         }
     }
 
+    /// <summary>True while a Level 3 set piece (rolling durians, Monkey King) runs; the random spawners wait.</summary>
+    public bool SetPieceActive { get; set; }
+
     public bool SmartAttacks => profile != null && profile.smartAttacks;
 
     /// <summary>How fast the student is running along the road right now (smart attacks aim with this).</summary>
@@ -221,13 +224,26 @@ public sealed class ObstacleDirector : MonoBehaviour
     /// </summary>
     public void StealCountdownTime(float seconds)
     {
+        if (seconds > 0f)
+            ChangeCountdown(-seconds);
+    }
+
+    /// <summary>Gives seconds back, e.g. for the exam notes in Level 3.</summary>
+    public void AddCountdownTime(float seconds)
+    {
+        if (seconds > 0f)
+            ChangeCountdown(seconds);
+    }
+
+    private void ChangeCountdown(float seconds)
+    {
         GameManager gm = Manager;
         CountdownTimer timer = gm != null ? gm.Timer : null;
-        if (timer == null || seconds <= 0f)
+        if (timer == null)
             return;
 
         bool wasRunning = timer.IsTimerRunning;
-        float nextRemaining = Mathf.Max(1f, timer.RemainingTime - seconds);
+        float nextRemaining = Mathf.Max(1f, timer.RemainingTime + seconds);
         timer.ResetTimer(nextRemaining);
         if (wasRunning && IsPlaying)
             timer.StartTimer();

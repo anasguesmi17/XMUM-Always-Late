@@ -192,6 +192,11 @@ public sealed class PlayerAnimationController : MonoBehaviour
                 body.sprite = frame;
         }
 
+        // On the scooter both wheels stay on the road, so the rider leans with the Level 3 hill.
+        float lean = state == State.Riding && controller != null && controller.Road != null
+            ? controller.Road.SlopeAngle(controller.Segment, transform.position.x) : 0f;
+        transform.rotation = Quaternion.Euler(0f, 0f, lean);
+
         UpdateOverlays();
         UpdateHitFlash();
     }

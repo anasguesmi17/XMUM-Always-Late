@@ -937,9 +937,6 @@ public static partial class RetroObstaclesBuilder
             PlaceUphillHazard(assets.MonkeyPrefab, container, road, "Uphill_Monkey_1", 140f, -0.85f);
             PlaceUphillHazard(assets.SnakePrefab, container, road, "Crest_BushSnake", 158f, 0.35f);
             PlaceUphillHazard(assets.LizardPrefab, container, road, "Crest_Lizard", 165f, -2.4f);
-            PlaceUphillHazard(assets.LizardPrefab, container, road, "LY3_Lizard", 179f, -1.95f);
-            PlaceUphillHazard(assets.MonkeyPrefab, container, road, "LY3_Final_Monkey", 187f, -0.75f);
-            PlaceUphillHazard(assets.SnakePrefab, container, road, "LY3_BushSnake", 195f, -2.95f);
         }
     }
 
