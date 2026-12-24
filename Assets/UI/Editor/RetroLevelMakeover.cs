@@ -328,15 +328,29 @@ public sealed partial class RetroPixelArt
         Color bronze = RetroPalette.Hex(0x8C6A3E), bronzeDark = RetroPalette.Hex(0x5E4528), bronzeLight = RetroPalette.Hex(0xB08A52);
         Box(p, 1, 0, 22, 16, Stone);
         Box(p, 1, 16, 22, 17, RetroPalette.Hex(0xB4B4C6));
-        Box(p, 5, 5, 18, 12, RetroPalette.Hex(0x3A3A4C));                           // plaque
-        Box(p, 7, 18, 16, 40, bronze);                                             // long robe
-        Box(p, 14, 18, 16, 40, bronzeDark);
-        Box(p, 5, 30, 7, 38, bronze);                                              // arms
-        Box(p, 16, 30, 18, 38, bronzeDark);
-        Box(p, 8, 41, 15, 48, bronze);                                             // head
-        Box(p, 8, 46, 15, 48, bronzeDark);
-        Box(p, 9, 42, 10, 45, bronzeLight);
-        Box(p, 6, 18, 17, 18, bronzeDark);
+        Box(p, 2, 5, 21, 12, RetroPalette.Hex(0x3A3A4C));                           // plaque
+        Box(p, 7, 18, 10, 28, bronze);                                             // legs and shoes
+        Box(p, 13, 18, 16, 28, bronzeDark);
+        Box(p, 6, 18, 10, 19, bronzeDark);
+        Box(p, 7, 27, 16, 40, bronze);                                             // coat
+        Box(p, 14, 27, 16, 40, bronzeDark);
+        Box(p, 11, 27, 11, 36, bronzeDark);                                        // coat opening and collar
+        Box(p, 10, 37, 12, 40, bronzeLight);
+        Box(p, 8, 29, 8, 38, bronzeLight);
+        Box(p, 5, 29, 6, 39, bronze);                                              // arms
+        Box(p, 17, 29, 18, 39, bronzeDark);
+        Box(p, 5, 27, 6, 28, bronzeLight);                                         // hands
+        Box(p, 17, 27, 19, 28, bronzeLight);
+        Box(p, 20, 18, 20, 29, bronzeDark);                                        // walking stick
+        Box(p, 10, 41, 13, 41, bronzeDark);                                        // neck
+        Box(p, 9, 42, 14, 47, bronze);                                             // head
+        Box(p, 9, 42, 10, 46, bronzeLight);
+        Box(p, 9, 47, 14, 49, bronzeDark);                                         // hair
+        Box(p, 14, 43, 14, 49, bronzeDark);
+        Dot(p, 10, 45, Ink);                                                       // glasses
+        Dot(p, 12, 45, Ink);
+        Dot(p, 11, 45, bronzeDark);
+        Box(p, 11, 43, 12, 43, bronzeDark);
         Outline(p);
         return p;
     }
@@ -678,7 +692,7 @@ public sealed partial class RetroPixelArt
         Mover(Prop(decor, "Queue Student", art.Walkers[2][1], 102.3f, back - 0.1f, OrderFootpath), new[] { art.Walkers[2][1] },
             1f, 0f, default, false, 0.06f, false);
         Prop(decor, "Notice Board", art.Bulletin, 95.5f, back, OrderBehindTrees + 2);
-        Label(decor, "Notice", "LOST:\nMY\nSLEEP", new Vector2(95.2f, back + 1.8f), 0.55f, RetroPalette.Ink,
+        Label(decor, "Notice", "LOST:\nMY\nSLEEP", new Vector2(94.96f, back + 1.8f), 0.42f, RetroPalette.Ink,
             OrderBehindTrees + 3, 0.8f, font);
 
         // Library sign on A3 (the real A3 is the library).
