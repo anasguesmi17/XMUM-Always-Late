@@ -15,7 +15,7 @@ MonoBehaviour:
   levelNumber: 2
   profileTitle: "Level 2 \u2014 Sudden Sepang Thunderstorm (LY5 -> B1 -> A5)"
   defaultLaneBounds: {x: -2.85, y: 0.25}
-  enableMonkeys: 0
+  enableMonkeys: 1
   enableLizards: 1
   enableFurongGeese: 0
   enableBushSnakes: 1
@@ -24,22 +24,23 @@ MonoBehaviour:
   enableTropicalRain: 1
   enableOncomingScooters: 0
   allowWeavingScooters: 0
-  monkeyTelegraphSeconds: 0.35
-  monkeyEnergyCost: 14
+  smartAttacks: 1
+  monkeyTelegraphSeconds: 0.7
+  monkeyEnergyCost: 12
   monkeyStolenSeconds: 2
-  lizardTelegraphSeconds: 0.25
-  lizardSprintSpeed: 7.4
+  lizardTelegraphSeconds: 0.55
+  lizardSprintSpeed: 5.8
   lizardEnergyCost: 12
   goslingCount: 2
   gooseWaddleSpeed: 1.85
   gooseEnergyCost: 10
-  snakeTelegraphSeconds: 0.4
+  snakeTelegraphSeconds: 0.65
   snakeStrikeSpeed: 9.5
   snakeImpactEnergyCost: 12
   snakeVenomTotalDrain: 9
   snakeVenomDuration: 3
   durianIntervalRange: {x: 5.4, y: 8.4}
-  durianShadowTelegraphSeconds: 0.75
+  durianShadowTelegraphSeconds: 0.9
   durianEnergyCost: 12
   puddleSlideDuration: 1.2
   puddleSpeedMultiplier: 0.65

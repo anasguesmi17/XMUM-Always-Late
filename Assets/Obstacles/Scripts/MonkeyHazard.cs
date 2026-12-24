@@ -223,49 +223,11 @@ public sealed class MonkeyHazard : MonoBehaviour
                 director.SpawnAlertBadge(transform, new Vector3(0f, 1.35f, 0f), telegraphSeconds);
 
             if (smart)
-                ShowLandingMarker();
+                HazardWarningRing.Show(ref landingMarker, transform.parent, lockedTargetGroundPos);
             if (smart)
                 hitTrigger.enabled = false;                       // only the landing itself hurts
             TransitionTo(State.Telegraph, telegraphSeconds);
         }
-    }
-
-    // Blinking red spot on the road where the monkey is going to land.
-    private void ShowLandingMarker()
-    {
-        if (landingMarker == null)
-        {
-            landingMarker = new GameObject("Landing Marker").AddComponent<SpriteRenderer>();
-            landingMarker.transform.SetParent(transform.parent, false);
-            landingMarker.sprite = LandingRing();
-            landingMarker.sortingOrder = 12;
-        }
-
-        landingMarker.transform.position = lockedTargetGroundPos;
-        landingMarker.gameObject.SetActive(true);
-    }
-
-    // Small pixel ring (white, tinted red), drawn once and shared by every monkey.
-    private static Sprite landingRing;
-
-    private static Sprite LandingRing()
-    {
-        if (landingRing != null)
-            return landingRing;
-
-        const int width = 22, height = 9;
-        var texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
-        for (int x = 0; x < width; x++)
-        for (int y = 0; y < height; y++)
-        {
-            float dx = (x + 0.5f) / width * 2f - 1f, dy = (y + 0.5f) / height * 2f - 1f;
-            float distance = dx * dx + dy * dy;
-            texture.SetPixel(x, y, new Color(1f, 1f, 1f, distance > 1f ? 0f : distance > 0.55f ? 1f : 0.35f));
-        }
-
-        texture.Apply();
-        landingRing = Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 12f);
-        return landingRing;
     }
 
     private void RunTelegraph(Vector2 playerPos)
@@ -347,11 +309,7 @@ public sealed class MonkeyHazard : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (landingMarker != null && landingMarker.gameObject.activeSelf)
-        {
-            landingMarker.gameObject.SetActive(currentState == State.Telegraph || currentState == State.ParabolicPounce);
-            landingMarker.color = new Color(1f, 0.2f, 0.2f, Mathf.FloorToInt(Time.time * 10f) % 2 == 0 ? 1f : 0.55f);
-        }
+        HazardWarningRing.Refresh(landingMarker, currentState == State.Telegraph || currentState == State.ParabolicPounce);
 
         Vector2 groundPos = (Vector2)transform.position - Vector2.up * currentArcLift;
         int baseOrder = 50 - Mathf.RoundToInt(groundPos.y * 10f);

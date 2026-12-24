@@ -183,7 +183,7 @@ public static partial class RetroObstaclesBuilder
             p.levelNumber = 2;
             p.profileTitle = "Level 2 — Sudden Sepang Thunderstorm (LY5 -> B1 -> A5)";
             p.defaultLaneBounds = new Vector2(-2.85f, 0.25f);
-            p.enableMonkeys = false;
+            p.enableMonkeys = true;
             p.enableLizards = true;
             p.enableFurongGeese = false;
             p.enableBushSnakes = true;
@@ -192,11 +192,18 @@ public static partial class RetroObstaclesBuilder
             p.enableTropicalRain = true;
             p.enableOncomingScooters = false;
             p.allowWeavingScooters = false;
+            p.smartAttacks = true;
+            p.monkeyTelegraphSeconds = 0.7f;
+            p.monkeyEnergyCost = 12f;
+            p.lizardTelegraphSeconds = 0.55f;
+            p.lizardSprintSpeed = 5.8f;
+            p.snakeTelegraphSeconds = 0.65f;
             p.lizardEnergyCost = 12f;
             p.snakeImpactEnergyCost = 12f;
             p.snakeVenomTotalDrain = 9f;
             p.snakeVenomDuration = 3f;
             p.durianIntervalRange = new Vector2(5.4f, 8.4f);
+            p.durianShadowTelegraphSeconds = 0.9f;
             p.durianEnergyCost = 12f;
             p.puddleSlideDuration = 1.2f;
             p.puddleSpeedMultiplier = 0.65f;
@@ -892,11 +899,19 @@ public static partial class RetroObstaclesBuilder
                 SpawnPlaced(assets.SlipperyPuddlePrefab, container, "SlipperyPuddle_" + (i + 1), new Vector2(puddleXs[i], py));
             }
 
-            SpawnPlaced(assets.LizardPrefab, container, "Storm_Lizard_1", new Vector2(33f, -1.95f));
-            SpawnPlaced(assets.SnakePrefab, container, "Verge_BushSnake_1", new Vector2(61f, 0.35f));
-            SpawnPlaced(assets.LizardPrefab, container, "B1_Lizard", new Vector2(81f, -0.55f));
-            SpawnPlaced(assets.SnakePrefab, container, "Verge_BushSnake_2", new Vector2(114f, -2.95f));
-            SpawnPlaced(assets.LizardPrefab, container, "EastShelter_Lizard", new Vector2(149f, -1.85f));
+            SpawnPlaced(assets.LizardPrefab, container, "Storm_Lizard_1", new Vector2(32f, -1.95f));
+            SpawnPlaced(assets.MonkeyPrefab, container, "BusStop_WetMonkey", new Vector2(37f, -0.85f));
+            SpawnPlaced(assets.SnakePrefab, container, "Verge_BushSnake_1", new Vector2(58.5f, 0.35f));
+            SpawnPlaced(assets.LizardPrefab, container, "Lamp_Lizard", new Vector2(64f, -2.55f));
+            SpawnPlaced(assets.SnakePrefab, container, "DuckPond_BushSnake", new Vector2(73.5f, -2.95f));
+            SpawnPlaced(assets.LizardPrefab, container, "B1_Lizard", new Vector2(80.5f, -0.55f));
+            SpawnPlaced(assets.MonkeyPrefab, container, "B1_WetMonkey", new Vector2(99f, -1.15f));
+            SpawnPlaced(assets.SnakePrefab, container, "Verge_BushSnake_2", new Vector2(111f, -2.95f));
+            SpawnPlaced(assets.LizardPrefab, container, "UmbrellaStall_Lizard", new Vector2(118f, 0.1f));
+            SpawnPlaced(assets.LizardPrefab, container, "EastShelter_Lizard", new Vector2(136f, -1.85f));
+            SpawnPlaced(assets.SnakePrefab, container, "Rainy_BushSnake", new Vector2(148f, -2.95f));
+            SpawnPlaced(assets.MonkeyPrefab, container, "Banner_WetMonkey", new Vector2(155.5f, -0.85f));
+            SpawnPlaced(assets.LizardPrefab, container, "Banner_Lizard", new Vector2(162f, -2.6f));
             SpawnPlaced(assets.SnakePrefab, container, "A5_Verge_BushSnake", new Vector2(174f, 0.35f));
         }
         else

@@ -89,6 +89,17 @@ public sealed class FallingDurianSpawner : MonoBehaviour
         float playerLaneOffset = player.transform.position.y - (director != null ? director.GetRoadElevation(seg, player.transform.position.x) : 0f);
         float chosenLane = Mathf.Clamp(playerLaneOffset + Random.Range(-0.85f, 0.85f), lanes.x + 0.15f, lanes.y - 0.15f);
 
+        if (director != null && director.SmartAttacks)
+        {
+            // Fall where the student is heading, but never through a shelter roof.
+            targetX = player.transform.position.x + velX * (shadowTelegraphSeconds + 0.22f) + Random.Range(-0.4f, 0.4f);
+            elev = director.GetRoadElevation(seg, targetX);
+            chosenLane = Mathf.Clamp(playerLaneOffset, lanes.x + 0.15f, lanes.y - 0.15f);
+            foreach (RetroShelterZone shelter in RetroShelterZone.Shelters)
+                if (shelter != null && Mathf.Abs(shelter.transform.position.x - targetX) < shelter.WorldDryZone.width * 0.5f)
+                    return null;
+        }
+
         return SpawnAtWorldSpot(new Vector2(targetX, elev + chosenLane));
     }
 

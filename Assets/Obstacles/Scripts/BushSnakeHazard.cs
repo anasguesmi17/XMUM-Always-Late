@@ -54,6 +54,8 @@ public sealed class BushSnakeHazard : MonoBehaviour
     private float cooldownTimer;
     private float animClock;
     private bool anchoredAtTopVerge;
+    private bool smart;                                        // aims ahead and warns with a red ring
+    private SpriteRenderer strikeMarker;
 
     public State CurrentState => currentState;
     public bool IgnoreProfileGate => ignoreProfileGate;
@@ -78,6 +80,7 @@ public sealed class BushSnakeHazard : MonoBehaviour
         ObstacleDirector director = ObstacleDirector.Instance;
         if (director != null)
         {
+            smart = director.SmartAttacks;
             if (director.Profile != null)
             {
                 telegraphSeconds = director.Profile.snakeTelegraphSeconds;
@@ -185,6 +188,16 @@ public sealed class BushSnakeHazard : MonoBehaviour
             return;
 
         Vector2 playerPos = player.transform.position;
+        if (smart)
+        {
+            // Wait until the running student will be passing the bush when the bite lands.
+            if (playerPos.x > bushHomeWorldPos.x + 1f)
+                return;                                           // already past: no bites from behind
+            playerPos.x += director.PlayerRunSpeed * (telegraphSeconds + maxStrikeDistance / strikeSpeed);
+            if (Mathf.Abs(playerPos.x - bushHomeWorldPos.x) > 1.1f)
+                return;
+        }
+
         if (Mathf.Abs(playerPos.x - bushHomeWorldPos.x) <= ambushRangeX &&
             Mathf.Abs(playerPos.y - bushHomeWorldPos.y) <= 3.6f)
         {
@@ -204,6 +217,8 @@ public sealed class BushSnakeHazard : MonoBehaviour
                 director.SpawnBurstParticles(director.DustPuffSprite, bushHomeWorldPos + Vector2.up * 0.45f, 3, ObstaclePalette.Green, 1.7f, 0.3f);
             }
 
+            if (smart)
+                HazardWarningRing.Show(ref strikeMarker, transform.parent, strikeTargetWorldPos);
             TransitionTo(State.BushRustleTelegraph, telegraphSeconds);
         }
     }
@@ -256,6 +271,7 @@ public sealed class BushSnakeHazard : MonoBehaviour
             ? (Mathf.FloorToInt(animClock * 40f) % 2 == 0 ? 0.08f : -0.08f)
             : 0f;
         UpdateBushWorldPlacement(bushRustleX);
+        HazardWarningRing.Refresh(strikeMarker, currentState == State.BushRustleTelegraph || currentState == State.LinearStrike);
 
         int snakeOrder = 50 - Mathf.RoundToInt(transform.position.y * 10f);
         snakeVisual.sortingOrder = snakeOrder;

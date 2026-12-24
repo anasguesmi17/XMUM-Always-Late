@@ -42,6 +42,7 @@ public sealed class FallingDurianHazard : MonoBehaviour
     private State currentState = State.ShadowTelegraph;
     private float stateTimer;
     private bool hitAppliedThisDrop;
+    private SpriteRenderer dropMarker;
 
     public State CurrentState => currentState;
 
@@ -149,6 +150,8 @@ public sealed class FallingDurianHazard : MonoBehaviour
             shadowTransform.localPosition = Vector3.zero;
             shadowTransform.localScale = Vector3.one * 0.28f;
         }
+        if (ObstacleDirector.Instance != null && ObstacleDirector.Instance.SmartAttacks)
+            HazardWarningRing.Show(ref dropMarker, transform, targetSpot);
     }
 
     private void Update()
@@ -162,6 +165,7 @@ public sealed class FallingDurianHazard : MonoBehaviour
         float dt = Time.deltaTime;
         stateTimer += 0f;
         stateTimer -= dt;
+        HazardWarningRing.Refresh(dropMarker, currentState == State.ShadowTelegraph || currentState == State.VerticalDrop);
 
         switch (currentState)
         {
