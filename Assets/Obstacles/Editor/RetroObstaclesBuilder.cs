@@ -168,8 +168,12 @@ public static partial class RetroObstaclesBuilder
             p.enableTropicalRain = false;
             p.enableOncomingScooters = false;
             p.allowWeavingScooters = false;
+            p.smartAttacks = true;
+            p.monkeyTelegraphSeconds = 0.7f;
             p.monkeyEnergyCost = 12f;
             p.monkeyStolenSeconds = 2f;
+            p.lizardTelegraphSeconds = 0.6f;
+            p.lizardSprintSpeed = 5.6f;
             p.lizardEnergyCost = 10f;
             p.gooseEnergyCost = 10f;
         });
@@ -842,13 +846,20 @@ public static partial class RetroObstaclesBuilder
         if (levelNumber == 1)
         {
             // Level 1: Sunny Morning (LY5 -> Furong Bridge [x=50] -> A3 [x=86] -> A2 [x=124] -> A1 [x=166])
-            SpawnPlaced(assets.LizardPrefab, container, "LY5_BaskingLizard", new Vector2(26f, -1.35f));
+            SpawnPlaced(assets.LizardPrefab, container, "LY5_BaskingLizard", new Vector2(26f, -1.95f));
+            SpawnPlaced(assets.MonkeyPrefab, container, "Gate_Monkey", new Vector2(38f, -0.85f));
             SpawnPlaced(assets.FurongGoosePrefab, container, "FurongBridge_GooseFamily", new Vector2(49.5f, -0.35f));
-            SpawnPlaced(assets.LizardPrefab, container, "BridgeEast_Lizard", new Vector2(63f, -2.15f));
+            SpawnPlaced(assets.LizardPrefab, container, "BridgeEast_Lizard", new Vector2(63f, -2.55f));
+            SpawnPlaced(assets.LizardPrefab, container, "BusStop_Lizard", new Vector2(72.5f, 0.1f));
             SpawnPlaced(assets.MonkeyPrefab, container, "A3_GreatHall_Monkey", new Vector2(82f, -0.85f));
+            SpawnPlaced(assets.LizardPrefab, container, "NoticeBoard_Lizard", new Vector2(92.5f, -2.6f));
             SpawnPlaced(assets.FurongGoosePrefab, container, "Lakeside_GooseFamily", new Vector2(103f, -2.05f));
-            SpawnPlaced(assets.MonkeyPrefab, container, "A2_NoteThief_Monkey", new Vector2(120f, -1.15f));
-            SpawnPlaced(assets.LizardPrefab, container, "A1_Approach_Lizard", new Vector2(146f, -0.45f));
+            SpawnPlaced(assets.LizardPrefab, container, "FoodCart_Lizard", new Vector2(112f, 0.1f));
+            SpawnPlaced(assets.MonkeyPrefab, container, "A2_NoteThief_Monkey", new Vector2(121f, -1.15f));
+            SpawnPlaced(assets.LizardPrefab, container, "A2_Lizard", new Vector2(131f, -2.6f));
+            SpawnPlaced(assets.MonkeyPrefab, container, "Statue_Monkey", new Vector2(140f, -1.6f));
+            SpawnPlaced(assets.LizardPrefab, container, "A1_Approach_Lizard", new Vector2(149f, 0.05f));
+            SpawnPlaced(assets.MonkeyPrefab, container, "A1_Last_Monkey", new Vector2(157f, -1.1f));
         }
         else if (levelNumber == 2)
         {

@@ -64,6 +64,18 @@ public sealed class ObstacleDirector : MonoBehaviour
         }
     }
 
+    public bool SmartAttacks => profile != null && profile.smartAttacks;
+
+    /// <summary>How fast the student is running along the road right now (smart attacks aim with this).</summary>
+    public float PlayerRunSpeed
+    {
+        get
+        {
+            ObjectivePlayer p = Player;
+            return p != null && p.TryGetComponent(out Rigidbody2D playerBody) ? playerBody.velocity.x : 0f;
+        }
+    }
+
     public float FinishX => road != null ? road.Finish : fallbackFinishX;
 
     public bool IsNearFinish

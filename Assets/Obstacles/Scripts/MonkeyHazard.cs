@@ -58,6 +58,8 @@ public sealed class MonkeyHazard : MonoBehaviour
     private float animClock;
     private float currentArcLift;
     private bool stoleNotesThisCycle;
+    private bool smart;
+    private SpriteRenderer landingMarker;
 
     public State CurrentState => currentState;
     public bool IgnoreProfileGate => ignoreProfileGate;
@@ -87,6 +89,7 @@ public sealed class MonkeyHazard : MonoBehaviour
             if (stolenNoteSprite == null)
                 stolenNoteSprite = director.NotePageSprite;
 
+            smart = director.SmartAttacks;
             if (director.Profile != null)
             {
                 telegraphSeconds = director.Profile.monkeyTelegraphSeconds;
@@ -163,6 +166,8 @@ public sealed class MonkeyHazard : MonoBehaviour
                 break;
 
             case State.LandingRecovery:
+                if (smart && stateTimer < landingRecoverySeconds - 0.12f)
+                    hitTrigger.enabled = false;                   // missed: harmless until its next attack
                 currentArcLift = 0f;
                 if (stateTimer <= 0f)
                     TransitionTo(State.ReturnHome, 1.4f);
@@ -180,7 +185,7 @@ public sealed class MonkeyHazard : MonoBehaviour
 
     private void RunIdleHop(ObjectivePlayer player, Vector2 playerPos, ObstacleDirector director)
     {
-        hitTrigger.enabled = true;
+        hitTrigger.enabled = !smart || cooldownTimer <= 0f;
         stoleNotesThisCycle = false;
         if (noteTransform != null)
             noteTransform.gameObject.SetActive(false);
@@ -200,6 +205,14 @@ public sealed class MonkeyHazard : MonoBehaviour
         {
             // Lock onto player's CURRENT tile at telegraph start so skilled sidestepping dodges cleanly!
             pounceStartGroundPos = ground;
+            if (smart)
+            {
+                // Aim where the student will be if they keep running. Stopping or changing lane dodges it.
+                if (delta.x > 1f)
+                    return;                                       // already past: no attacks from behind
+                playerPos.x += director.PlayerRunSpeed * (telegraphSeconds + pounceDuration);
+            }
+
             lockedTargetGroundPos = director != null
                 ? director.ClampToRoad(playerPos, roadSegment)
                 : playerPos;
@@ -209,8 +222,50 @@ public sealed class MonkeyHazard : MonoBehaviour
             if (director != null)
                 director.SpawnAlertBadge(transform, new Vector3(0f, 1.35f, 0f), telegraphSeconds);
 
+            if (smart)
+                ShowLandingMarker();
+            if (smart)
+                hitTrigger.enabled = false;                       // only the landing itself hurts
             TransitionTo(State.Telegraph, telegraphSeconds);
         }
+    }
+
+    // Blinking red spot on the road where the monkey is going to land.
+    private void ShowLandingMarker()
+    {
+        if (landingMarker == null)
+        {
+            landingMarker = new GameObject("Landing Marker").AddComponent<SpriteRenderer>();
+            landingMarker.transform.SetParent(transform.parent, false);
+            landingMarker.sprite = LandingRing();
+            landingMarker.sortingOrder = 12;
+        }
+
+        landingMarker.transform.position = lockedTargetGroundPos;
+        landingMarker.gameObject.SetActive(true);
+    }
+
+    // Small pixel ring (white, tinted red), drawn once and shared by every monkey.
+    private static Sprite landingRing;
+
+    private static Sprite LandingRing()
+    {
+        if (landingRing != null)
+            return landingRing;
+
+        const int width = 22, height = 9;
+        var texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+        for (int x = 0; x < width; x++)
+        for (int y = 0; y < height; y++)
+        {
+            float dx = (x + 0.5f) / width * 2f - 1f, dy = (y + 0.5f) / height * 2f - 1f;
+            float distance = dx * dx + dy * dy;
+            texture.SetPixel(x, y, new Color(1f, 1f, 1f, distance > 1f ? 0f : distance > 0.55f ? 1f : 0.35f));
+        }
+
+        texture.Apply();
+        landingRing = Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 12f);
+        return landingRing;
     }
 
     private void RunTelegraph(Vector2 playerPos)
@@ -236,7 +291,7 @@ public sealed class MonkeyHazard : MonoBehaviour
         currentArcLift = Mathf.Sin(t * Mathf.PI) * pounceArcHeight;
 
         // Re-enable hitbox during descent/landing window
-        hitTrigger.enabled = t >= 0.58f;
+        hitTrigger.enabled = t >= (smart ? 0.8f : 0.58f);
         body.MovePosition(groundPos + Vector2.up * currentArcLift);
 
         if (stateTimer <= 0f)
@@ -292,6 +347,12 @@ public sealed class MonkeyHazard : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (landingMarker != null && landingMarker.gameObject.activeSelf)
+        {
+            landingMarker.gameObject.SetActive(currentState == State.Telegraph || currentState == State.ParabolicPounce);
+            landingMarker.color = new Color(1f, 0.2f, 0.2f, Mathf.FloorToInt(Time.time * 10f) % 2 == 0 ? 1f : 0.55f);
+        }
+
         Vector2 groundPos = (Vector2)transform.position - Vector2.up * currentArcLift;
         int baseOrder = 50 - Mathf.RoundToInt(groundPos.y * 10f);
         visual.sortingOrder = baseOrder + (currentArcLift > 0.25f ? 6 : 0);

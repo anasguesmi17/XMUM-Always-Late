@@ -27,6 +27,9 @@ public sealed class ObstacleLevelProfile : ScriptableObject
     public bool enableOncomingScooters = false;
     public bool allowWeavingScooters = false;
 
+    [Header("Smart Attacks (aim at the path the student is running, always after a clear '!')")]
+    public bool smartAttacks = false;
+
     [Header("Monkey (Note-Thief Pounce)")]
     [Min(0.1f)] public float monkeyTelegraphSeconds = 0.35f;
     [Min(0f)] public float monkeyEnergyCost = 14f;
