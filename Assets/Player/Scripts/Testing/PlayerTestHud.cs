@@ -19,6 +19,7 @@ public sealed class PlayerTestHud : MonoBehaviour
     private void Update()
     {
         if (player != null && Input.GetKeyDown(KeyCode.N)) Toggle<NightVision>();
+        if (player != null && Input.GetKeyDown(KeyCode.C)) Toggle<GraduationCap>();
         if (Input.GetKeyDown(KeyCode.R))
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0
                 ? SceneManager.GetActiveScene().buildIndex
@@ -55,7 +56,7 @@ public sealed class PlayerTestHud : MonoBehaviour
             $"Riding e-scooter: {player.IsRiding}   Invulnerable: {player.IsInvulnerable}\n\n" +
             "<b>Controls</b>  WASD/Arrows move | LeftShift sprint | Space breathe\n" +
             "E mount scooter | Esc pause | R restart test\n" +
-            "Preview: N night light (Level 4)\n" +
+            "Preview: N night light (Level 4) | C graduation cap (Level 5)\n" +
             "Pads: PUDDLE slow | MONKEY hit | DRAIN to dizzy/collapse | REST recover";
 
         GUI.Box(new Rect(10, 10, 470, 218), GUIContent.none, box);

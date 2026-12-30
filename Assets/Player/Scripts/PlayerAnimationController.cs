@@ -89,6 +89,7 @@ public sealed class PlayerAnimationController : MonoBehaviour
     {
         // PlayerController may be added after this component (runtime install), so look again.
         if (controller == null) controller = GetComponent<PlayerController>();
+        if (!TryGetComponent(out PlayerSprintDust _)) gameObject.AddComponent<PlayerSprintDust>();
     }
 
     /// <summary>

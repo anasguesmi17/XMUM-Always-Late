@@ -58,3 +58,8 @@ MonoBehaviour:
   windFrames:
   - {fileID: 21300000, guid: 01aecf394c4542368e286b9367159ff3, type: 3}
   - {fileID: 21300000, guid: fa14f7c2f0b04d72bec307eee5778ed4, type: 3}
+  graduationCap: {fileID: 21300000, guid: 027322eaefe2422d9fcbeb69ef2c8b78, type: 3}
+  dustFrames:
+  - {fileID: 21300000, guid: 18bf361adac7485f8866fda2b500c309, type: 3}
+  - {fileID: 21300000, guid: f1563a59f53141119c1e36c78fb7c688, type: 3}
+  - {fileID: 21300000, guid: a36647c152044a1bba867f0f1e8951ad, type: 3}

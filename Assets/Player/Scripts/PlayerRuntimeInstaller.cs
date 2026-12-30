@@ -60,12 +60,13 @@ public static class PlayerRuntimeInstaller
                   $"(Animator: {(library.body != null ? library.body.name : "none")}).");
     }
 
-    /// <summary>Level 4 is played in the dark. Other levels stay the same.</summary>
+    /// <summary>Level 4 is played in the dark and Level 5 in a graduation cap. Other levels stay the same.</summary>
     private static void InstallLevelExtras(GameObject player)
     {
         switch (player.scene.name)
         {
             case "Level4": NightVision.Install(player); break;
+            case "Level5": GraduationCap.Install(player); break;
         }
     }
 
