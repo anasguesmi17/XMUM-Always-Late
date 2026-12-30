@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Level3
   m_EditorClassIdentifier: 
   duration: 63
-  nextScenePath: 
-  isFinalLevel: 1
+  nextScenePath: Assets/Scenes/Level4.unity
+  isFinalLevel: 0
   objectives:
   - id: ly3
     description: Reach LY3 for the final exam

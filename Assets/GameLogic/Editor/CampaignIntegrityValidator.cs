@@ -12,10 +12,12 @@ public sealed class CampaignIntegrityValidator
 {
     private static readonly string[] Paths = {
         GameSceneNavigation.MainMenuPath, "Assets/Scenes/Introduction.unity",
-        "Assets/Scenes/Level1.unity", "Assets/Scenes/Level2.unity", "Assets/Scenes/Level3.unity"
+        "Assets/Scenes/Level1.unity", "Assets/Scenes/Level2.unity", "Assets/Scenes/Level3.unity",
+        "Assets/Scenes/Level4.unity", "Assets/Scenes/Level5.unity"
     };
     private static readonly string[][] Routes = {
-        new[] { "bridge", "a3", "a2", "a1" }, new[] { "b1", "a5" }, new[] { "ly3" }
+        new[] { "bridge", "a3", "a2", "a1" }, new[] { "b1", "a5" }, new[] { "ly3" },
+        new[] { "guardhouse", "ly5" }, new[] { "bridge", "a3" }
     };
 
     private int errors, warnings, inspected;
@@ -28,10 +30,12 @@ public sealed class CampaignIntegrityValidator
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
         {
-            Debug.LogError("Exit Play Mode before validating. Scenes checked: 0/5, errors: 1, warnings: 0.");
+            Debug.LogError($"Exit Play Mode before validating. Scenes checked: 0/{Paths.Length}, errors: 1, warnings: 0.");
             return;
         }
         var enabled = build.Where(s => s.enabled).Select(s => s.path).ToArray();
+        path = "Build Settings";
+        if (enabled.Length != Paths.Length) Error($"Expected {Paths.Length} enabled scenes.");
         for (int i = 0; i < Paths.Length; i++)
         {
             path = Paths[i];
@@ -67,8 +71,8 @@ public sealed class CampaignIntegrityValidator
             }
             catch (Exception e) { Error($"Inspection failed: {e}"); }
         }
-        string status = inspected == Paths.Length && errors == 0 ? "Campaign ready" : "Campaign not ready";
-        Debug.Log($"{status}. Scenes checked: {inspected}/5, errors: {errors}, warnings: {warnings}.");
+        string status = inspected == Paths.Length && errors == 0 && warnings == 0 ? "Campaign ready" : "Campaign not ready";
+        Debug.Log($"{status}.\nScenes checked: {inspected}/{Paths.Length}, errors: {errors}, warnings: {warnings}.");
     }
 
     private void Error(string message, Component source = null)
@@ -177,6 +181,8 @@ public sealed class CampaignIntegrityValidator
 
         LevelSettings settings = manager.Settings;
         if (!settings) { Error("Missing LevelSettings.", manager); return; }
+        if (index >= 5 && AssetDatabase.GetAssetPath(settings) != $"Assets/GameLogic/Configurations/Level{index - 1}.asset")
+            Error("Incorrect shell configuration asset.", manager);
         if (!Positive(settings.duration)) Error("Invalid LevelSettings duration.", manager);
         bool final = index == Paths.Length - 1;
         if (settings.isFinalLevel != final || (!final && settings.nextScenePath != Paths[index + 1]) ||
@@ -191,14 +197,18 @@ public sealed class CampaignIntegrityValidator
             string id = Field(checkpoint, "objectiveId").stringValue;
             if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
                 Error($"Empty or duplicate checkpoint ID '{id}'.", checkpoint);
-            else if (!Routes[index - 2].Contains(id))
+            // The original LY5 departure marker sits at the Level 3 road start.
+            else if (!Routes[index - 2].Contains(id) &&
+                !(index == 4 && id == "ly5" && checkpoint.name == "LY5" &&
+                  Mathf.Approximately(checkpoint.transform.position.x, 9.2f)))
             {
                 warnings++;
                 Debug.LogWarning($"{path} / {checkpoint.name} (DestinationCheckpoint): unused ID '{id}'.");
             }
             if (!checkpoint.isActiveAndEnabled || !checkpoint.GetComponents<Collider2D>().Any(c => c.enabled && c.isTrigger))
                 Error("Inactive checkpoint or missing enabled trigger.", checkpoint);
-            Require(checkpoint, "gameManager");
+            if (Field(checkpoint, "gameManager").objectReferenceValue != manager)
+                Error("Checkpoint must reference this scene's GameManager.", checkpoint);
         }
         var items = All<LevelCollectible>();
         foreach (var item in items)
