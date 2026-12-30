@@ -189,7 +189,16 @@ public class GameManager : MonoBehaviour
 
     private void SetState(GameState state)
     {
+        bool victory = state == GameState.Won && CurrentState == GameState.Playing;
         CurrentState = state;
+        if (victory && settings != null && settings.duration > 0f)
+        {
+            string scene = gameObject.scene.name;
+            for (int level = 1; level <= 5; level++)
+                if (scene == "Level" + level)
+                    GameProgress.RecordWin(level, countdownTimer.RemainingTime / settings.duration);
+        }
+
         if (state == GameState.Playing)
             countdownTimer.StartTimer();
         else
