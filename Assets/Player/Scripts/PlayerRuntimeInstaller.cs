@@ -37,7 +37,11 @@ public static class PlayerRuntimeInstaller
     public static void Install(GameObject player, PlayerArtLibrary library)
     {
         if (player.TryGetComponent(out PlayerController _))
+        {
+            InstallLevelExtras(player);
             return;
+        }
+
         if (!player.TryGetComponent(out PlayerEnergy _) || !player.TryGetComponent(out Rigidbody2D _))
         {
             Debug.LogWarning($"[XMUM Player] '{player.name}' has no PlayerEnergy/Rigidbody2D - not upgraded.");
@@ -50,9 +54,20 @@ public static class PlayerRuntimeInstaller
 
         // Added last: its Awake finds the animation controller and switches TestPlayerMovement off.
         PlayerController controller = player.AddComponent<PlayerController>();
+        InstallLevelExtras(player);
         StartAtScooterIfRequested(controller);
         Debug.Log($"[XMUM Player] Member 2 player installed on '{player.name}' in {player.scene.name} " +
                   $"(Animator: {(library.body != null ? library.body.name : "none")}).");
+    }
+
+    /// <summary>Level 4 is played in the dark and Level 5 in a graduation cap. Other levels stay the same.</summary>
+    private static void InstallLevelExtras(GameObject player)
+    {
+        switch (player.scene.name)
+        {
+            case "Level4": NightVision.Install(player); break;
+            case "Level5": GraduationCap.Install(player); break;
+        }
     }
 
     public const string StartAtScooterKey = "XMUMPlayer.StartAtScooter";

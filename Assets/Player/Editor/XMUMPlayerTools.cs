@@ -19,6 +19,7 @@ public static class XMUMPlayerTools
     private const string PrefabPath = Root + "/Prefabs/XMUM_StudentPlayer.prefab";
     private const string TestSettingsPath = Root + "/Settings/PlayerTestSettings.asset";
     private const string TestScenePath = "Assets/Scenes/Testing/PlayerTest.unity";
+    private const string NightLampName = "Night Lamp Preview";
     private const float LabelWorldY = 1.45f;
 
     // ------------------------------------------------------------------ menus
@@ -137,6 +138,8 @@ public static class XMUMPlayerTools
         scooter.AddComponent<ScooterController>();
         Label(scooter.transform, "E-SCOOTER\nwalk in / press E", LabelWorldY - scooter.transform.position.y);
 
+        NightLampStation();
+
         // Camera.
         var cameraGo = new GameObject("Main Camera") { tag = "MainCamera" };
         var cam = cameraGo.AddComponent<Camera>();
@@ -162,6 +165,31 @@ public static class XMUMPlayerTools
         Selection.activeGameObject = player;
         Debug.Log("[XMUM Player] PlayerTest.unity is ready - press Play.");
         EditorUtility.DisplayDialog("XMUM Player", "PlayerTest scene built and saved.\n\nPress Play and walk right through the pads.", "OK");
+    }
+
+    [MenuItem("Tools/XMUM Player/5. Add Night Lamp Station To Player Test")]
+    public static void AddNightLampStation()
+    {
+        var scene = EditorSceneManager.OpenScene(TestScenePath, OpenSceneMode.Single);
+        if (GameObject.Find(NightLampName) == null)
+        {
+            NightLampStation();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        Debug.Log("[XMUM Player] Night Lamp preview station is in PlayerTest - press Play, then N.");
+    }
+
+    /// <summary>A lamp for testing NightVision (key N) before the Level 4 lamps are placed.</summary>
+    private static void NightLampStation()
+    {
+        var lamp = new GameObject(NightLampName);
+        lamp.transform.position = new Vector3(6.6f, 1.05f, 0f);
+        var renderer = lamp.AddComponent<SpriteRenderer>();
+        renderer.sprite = Load("TestArena/NightLamp");
+        renderer.sortingOrder = -5;
+        Label(lamp.transform, "NIGHT LAMP\npress N", 3.3f);
     }
 
     [MenuItem("Tools/XMUM Player/3. Upgrade Player In Current Scene")]
@@ -202,7 +230,9 @@ public static class XMUMPlayerTools
         PlayScene("Assets/Scenes/Level3.unity");
     }
 
-    [MenuItem("Tools/XMUM Player/Play Player Test", false, 104)] private static void PlayTest() => PlayScene(TestScenePath);
+    [MenuItem("Tools/XMUM Player/Play Level 4", false, 104)] private static void PlayLevel4() => PlayScene("Assets/Scenes/Level4.unity");
+    [MenuItem("Tools/XMUM Player/Play Level 5", false, 105)] private static void PlayLevel5() => PlayScene("Assets/Scenes/Level5.unity");
+    [MenuItem("Tools/XMUM Player/Play Player Test", false, 106)] private static void PlayTest() => PlayScene(TestScenePath);
 
     /// <summary>Opens a scene (without saving anything else) and enters Play mode - quick level check.</summary>
     private static void PlayScene(string path)

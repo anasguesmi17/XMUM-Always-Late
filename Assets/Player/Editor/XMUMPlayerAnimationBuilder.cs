@@ -113,12 +113,31 @@ public static class XMUMPlayerAnimationBuilder
         library.sweatFrames = Frames(Sweat);
         library.breathFrames = Frames(Breath);
         library.windFrames = Frames(Wind);
+        AssignExtras(library);
         library.version = Version;
 
         EditorUtility.SetDirty(library);
         AssetDatabase.SaveAssets();
         Debug.Log("[XMUM Player] Animator assets ready in " + AnimRoot);
         return library;
+    }
+
+    /// <summary>Links the Final Project sprites without rebuilding (and re-creating) the Animator assets.</summary>
+    [MenuItem("Tools/XMUM Player/4. Link Cap And Dust Sprites")]
+    public static void LinkExtras()
+    {
+        XMUMPlayerTools.FixSpriteImportSettings();
+        var library = AssetDatabase.LoadAssetAtPath<PlayerArtLibrary>(LibraryPath);
+        AssignExtras(library);
+        EditorUtility.SetDirty(library);
+        AssetDatabase.SaveAssetIfDirty(library);
+        Debug.Log("[XMUM Player] Graduation cap and dust sprites linked in " + LibraryPath);
+    }
+
+    private static void AssignExtras(PlayerArtLibrary library)
+    {
+        library.graduationCap = AssetDatabase.LoadAssetAtPath<Sprite>(SpritesRoot + "/Effects/GraduationCap.png");
+        library.dustFrames = Frames(new ClipSpec("FX_Dust", "Effects", "Dust", 1f));
     }
 
     private static Sprite[] Frames(ClipSpec spec) =>

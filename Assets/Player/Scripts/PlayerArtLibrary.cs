@@ -38,6 +38,10 @@ public sealed class PlayerArtLibrary : ScriptableObject
     public Sprite[] breathFrames = new Sprite[0];
     public Sprite[] windFrames = new Sprite[0];
 
+    [Header("Final Project extras")]
+    public Sprite graduationCap;
+    public Sprite[] dustFrames = new Sprite[0];
+
     private static PlayerArtLibrary cached;
 
     public static PlayerArtLibrary Load()

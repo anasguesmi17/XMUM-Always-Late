@@ -18,10 +18,19 @@ public sealed class PlayerTestHud : MonoBehaviour
 
     private void Update()
     {
+        if (player != null && Input.GetKeyDown(KeyCode.N)) Toggle<NightVision>();
+        if (player != null && Input.GetKeyDown(KeyCode.C)) Toggle<GraduationCap>();
         if (Input.GetKeyDown(KeyCode.R))
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0
                 ? SceneManager.GetActiveScene().buildIndex
                 : 0);
+    }
+
+    /// <summary>Previews a level-only feature here: adds it the first time, then switches it off and on.</summary>
+    private void Toggle<T>() where T : MonoBehaviour
+    {
+        if (player.TryGetComponent(out T feature)) feature.enabled = !feature.enabled;
+        else player.gameObject.AddComponent<T>();
     }
 
     private void OnGUI()
@@ -47,9 +56,10 @@ public sealed class PlayerTestHud : MonoBehaviour
             $"Riding e-scooter: {player.IsRiding}   Invulnerable: {player.IsInvulnerable}\n\n" +
             "<b>Controls</b>  WASD/Arrows move | LeftShift sprint | Space breathe\n" +
             "E mount scooter | Esc pause | R restart test\n" +
+            "Preview: N night light (Level 4) | C graduation cap (Level 5)\n" +
             "Pads: PUDDLE slow | MONKEY hit | DRAIN to dizzy/collapse | REST recover";
 
-        GUI.Box(new Rect(10, 10, 470, 200), GUIContent.none, box);
-        GUI.Label(new Rect(20, 16, 455, 195), text, label);
+        GUI.Box(new Rect(10, 10, 470, 218), GUIContent.none, box);
+        GUI.Label(new Rect(20, 16, 455, 213), text, label);
     }
 }

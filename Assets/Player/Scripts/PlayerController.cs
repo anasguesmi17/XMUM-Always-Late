@@ -32,6 +32,8 @@ public sealed class PlayerController : MonoBehaviour
     [SerializeField, Min(1f)] private float sprintMultiplier = 1.45f;
     [SerializeField, Min(0f)] private float scooterSpeed = 13f;
     [SerializeField, Range(0f, 1f)] private float laneSpeed = 0.52f;
+    [Tooltip("Seconds to reach full lane-change speed, so the student glides between lanes. 0 = instant.")]
+    [SerializeField, Range(0f, 0.3f)] private float laneEaseTime = 0.12f;
     [SerializeField, Range(0.1f, 1f)] private float uphillOnFootMultiplier = 0.8f;
     [Tooltip("Use speed / scooterSpeed / laneSpeed from the level's TestPlayerMovement so level balance is unchanged.")]
     [SerializeField] private bool useLevelTuning = true;
@@ -69,6 +71,7 @@ public sealed class PlayerController : MonoBehaviour
     private bool parkingRequested;
     private bool sprinting;
     private bool breathingKey;
+    private float easedLaneInput;
     private bool wasCollapsed;
     private float protectedUntil;
     private float lastLegacyProtection;
@@ -197,6 +200,7 @@ public sealed class PlayerController : MonoBehaviour
     {
         if (!IsPlaying || IsCollapsed)
         {
+            easedLaneInput = 0f;
             body.velocity = Vector2.zero;
             energy.IsMoving = false;
             Mirror();
@@ -209,17 +213,22 @@ public sealed class PlayerController : MonoBehaviour
         if (road != null && !IsRiding && segment == PrototypeRoad.Segment.Exam && body.position.x < road.HillEnd)
             speed *= uphillOnFootMultiplier;
 
+        // Only the lane change is eased. Forward speed and the top lane speed stay the same.
+        easedLaneInput = laneEaseTime <= 0f ? input.y
+            : Mathf.MoveTowards(easedLaneInput, input.y, Time.fixedDeltaTime / laneEaseTime);
+        var travel = new Vector2(input.x, easedLaneInput);
+
         float distance = speed * Time.fixedDeltaTime;
         Vector2 next;
         if (road != null)
         {
-            next = road.Step(body.position, ref segment, input, distance, laneSpeed, parkingRequested);
+            next = road.Step(body.position, ref segment, travel, distance, laneSpeed, parkingRequested);
             if (segment != PrototypeRoad.Segment.Approach)
                 parkingRequested = false;
         }
         else
         {
-            next = body.position + new Vector2(input.x, input.y * laneSpeed) * distance;
+            next = body.position + new Vector2(travel.x, travel.y * laneSpeed) * distance;
             next.x = Mathf.Clamp(next.x, freeBounds.xMin, freeBounds.xMax);
             next.y = Mathf.Clamp(next.y, freeBounds.yMin, freeBounds.yMax);
         }
