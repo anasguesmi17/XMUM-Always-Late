@@ -12,16 +12,21 @@ public sealed class ObstacleTestShowcaseController : MonoBehaviour
     [SerializeField] private RetroWeatherController weather;
     [SerializeField] private FallingDurianSpawner durianSpawner;
     [SerializeField] private OncomingScooterSpawner scooterSpawner;
+    [SerializeField] private SecurityBuggySpawner buggySpawner;
     [SerializeField] private PlayerEnergy playerEnergy;
 
     [Header("Tiered Level Profiles")]
     [SerializeField] private ObstacleLevelProfile level1Profile;
     [SerializeField] private ObstacleLevelProfile level2Profile;
     [SerializeField] private ObstacleLevelProfile level3Profile;
+    [SerializeField] private ObstacleLevelProfile level4Profile;
+    [SerializeField] private ObstacleLevelProfile level5Profile;
 
     private string currentModeLabel = "ALL STATIONS (SANDBOX)";
+    private bool nightPreviewActive;
 
     public string CurrentModeLabel => currentModeLabel;
+    public bool NightPreviewActive => nightPreviewActive;
 
     private void Update()
     {
@@ -37,6 +42,12 @@ public sealed class ObstacleTestShowcaseController : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.U) && scooterSpawner != null)
             scooterSpawner.TriggerScooterWave(OncomingScooterHazard.Variant.WeavingStudent);
 
+        if (Input.GetKeyDown(KeyCode.B) && buggySpawner != null)
+            buggySpawner.TriggerBuggyPatrol();
+
+        if (Input.GetKeyDown(KeyCode.N))
+            SetNightVisionPreview(!nightPreviewActive);
+
         if (Input.GetKeyDown(KeyCode.H) && playerEnergy != null)
         {
             playerEnergy.Restore(100f);
@@ -47,16 +58,21 @@ public sealed class ObstacleTestShowcaseController : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha0))
             EnableAllSandboxStations();
         else if (Input.GetKeyDown(KeyCode.Alpha1) && level1Profile != null)
-            ApplyPreviewProfile(level1Profile, "L1 SUNNY MORNING");
+            ApplyPreviewProfile(level1Profile, "L1 SUNNY MORNING", false);
         else if (Input.GetKeyDown(KeyCode.Alpha2) && level2Profile != null)
-            ApplyPreviewProfile(level2Profile, "L2 SEPANG RAINSTORM");
+            ApplyPreviewProfile(level2Profile, "L2 SEPANG RAINSTORM", false);
         else if (Input.GetKeyDown(KeyCode.Alpha3) && level3Profile != null)
-            ApplyPreviewProfile(level3Profile, "L3 FINAL EXAM RUSH");
+            ApplyPreviewProfile(level3Profile, "L3 FINAL EXAM RUSH", false);
+        else if (Input.GetKeyDown(KeyCode.Alpha4) && level4Profile != null)
+            ApplyPreviewProfile(level4Profile, "L4 11:59 NIGHT DEADLINE", true);
+        else if (Input.GetKeyDown(KeyCode.Alpha5) && level5Profile != null)
+            ApplyPreviewProfile(level5Profile, "L5 GRADUATION DAY", false);
     }
 
-    private void ApplyPreviewProfile(ObstacleLevelProfile profile, string label)
+    private void ApplyPreviewProfile(ObstacleLevelProfile profile, string label, bool enableNightPreview)
     {
         currentModeLabel = label;
+        SetNightVisionPreview(enableNightPreview);
         if (director == null)
             return;
 
@@ -64,6 +80,19 @@ public sealed class ObstacleTestShowcaseController : MonoBehaviour
         director.SetProfile(profile);
         if (playerEnergy != null)
             director.SpawnPopup(playerEnergy.transform.position + Vector3.up * 2.3f, "PROFILE: " + label, ObstaclePalette.Yellow, 1.0f, 3.5f);
+    }
+
+    private void SetNightVisionPreview(bool enable)
+    {
+        nightPreviewActive = enable;
+        if (playerEnergy == null)
+            return;
+
+        NightVision night = enable
+            ? NightVision.Install(playerEnergy.gameObject)
+            : playerEnergy.GetComponent<NightVision>();
+        if (night != null)
+            night.enabled = enable;
     }
 
     private void EnableAllSandboxStations()

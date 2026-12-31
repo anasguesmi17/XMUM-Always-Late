@@ -76,6 +76,9 @@ public sealed class FallingDurianSpawner : MonoBehaviour
         if (player == null)
             return null;
 
+        if (director != null && director.IsPastRandomSpawnerCutoff(player.transform.position.x))
+            return null;
+
         float velX = ObstacleFeedbackBridge.GetPlayerHorizontalVelocity(player);
         float heading = Mathf.Abs(velX) > 0.15f ? Mathf.Sign(velX) : 1f;
         float targetX = player.transform.position.x + heading * Random.Range(forwardLeadRange.x, forwardLeadRange.y);
@@ -105,6 +108,9 @@ public sealed class FallingDurianSpawner : MonoBehaviour
                 if (shelter.TryGetComponent(out BoxCollider2D zone) && Mathf.Abs(shelter.transform.position.x - targetX) < zone.size.x * 0.5f)
                     return null;
         }
+
+        if (director != null && director.IsPastRandomSpawnerCutoff(targetX))
+            return null;
 
         return SpawnAtWorldSpot(new Vector2(targetX, elev + chosenLane));
     }

@@ -79,6 +79,11 @@ public sealed class OncomingScooterSpawner : MonoBehaviour
         if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameManager.GameState.Playing)
             return;
 
+        ObjectivePlayer activePlayer = director != null ? director.Player : FindObjectOfType<ObjectivePlayer>();
+        if (!localCorridorDemoMode && director != null && activePlayer != null &&
+            director.IsPastRandomSpawnerCutoff(activePlayer.transform.position.x))
+            return;
+
         if (localCorridorDemoMode)
         {
             // In ObstacleTest showcase arena, only spawn when the student visits the Scooter Station!

@@ -188,14 +188,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: cebe4f9aca717de4bb5503908ca0a346, type: 3}
   linearRoute: 1
-  worldLimits: {x: 0, y: 132}
+  worldLimits: {x: 0, y: 152}
   start: 5.5
   junction: 109.2
   parkingEnd: 123.2
   hillEnd: 153.2
   hillRise: 19
-  finish: 124
-  examEnd: 128
+  finish: 144
+  examEnd: 148
   lanes: {x: -2.85, y: 0.25}
 --- !u!1 &1378409872
 GameObject:
@@ -251,6 +251,12 @@ Transform:
   - {fileID: 300200}
   - {fileID: 300203}
   - {fileID: 300206}
+  - {fileID: 300209}
+  - {fileID: 300212}
+  - {fileID: 300215}
+  - {fileID: 300218}
+  - {fileID: 300221}
+  - {fileID: 300224}
   m_Father: {fileID: 597579003}
 --- !u!1 &300100
 GameObject:
@@ -1536,6 +1542,7 @@ Transform:
   m_Children:
   - {fileID: 500011}
   - {fileID: 500021}
+  - {fileID: 500026}
   - {fileID: 500101}
   - {fileID: 500105}
   - {fileID: 500109}
@@ -1544,6 +1551,8 @@ Transform:
   - {fileID: 500121}
   - {fileID: 500125}
   - {fileID: 500129}
+  - {fileID: 500155}
+  - {fileID: 500159}
   - {fileID: 500133}
   - {fileID: 500135}
   - {fileID: 500137}
@@ -1590,7 +1599,7 @@ MonoBehaviour:
   pixelFont: {fileID: 11400000, guid: f5d49bcf364c2704481823059ffb54e8, type: 2}
   laneBounds: {x: -2.85, y: 0.25}
   safeFinishBuffer: 4
-  fallbackFinishX: 126
+  fallbackFinishX: 146
   alertBadgeSprite: {fileID: 21300000, guid: e771ee167e5085977e8744a7655a8498, type: 3}
   laneArrowSprite: {fileID: 21300000, guid: e7a8b53bbdee26b196c42ddd6e4f7e93, type: 3}
   shadowSprite: {fileID: 21300000, guid: edbfa2f09b0008c26c23b6d29138fa22, type: 3}
@@ -1599,6 +1608,7 @@ MonoBehaviour:
   waterDropSprite: {fileID: 21300000, guid: 40c714a329b17add2c3358bea61e86d9, type: 3}
   durianSpawner: {fileID: 500013}
   scooterSpawner: {fileID: 500022}
+  buggySpawner: {fileID: 500027}
   weatherController: {fileID: 400102}
 --- !u!114 &500013
 MonoBehaviour:
@@ -1623,10 +1633,13 @@ MonoBehaviour:
   weather: {fileID: 400102}
   durianSpawner: {fileID: 500013}
   scooterSpawner: {fileID: 500022}
+  buggySpawner: {fileID: 500027}
   playerEnergy: {fileID: 862396966}
   level1Profile: {fileID: 11400000, guid: 9d19dcced07994022be93bde91f23180, type: 2}
   level2Profile: {fileID: 11400000, guid: da3748fd68d781e5c7562cf5487bd59f, type: 2}
   level3Profile: {fileID: 11400000, guid: 1af959aa55c541fbee93742117115c54, type: 2}
+  level4Profile: {fileID: 11400000, guid: 52b7ed82e9f643c0e72b0da3784f6197, type: 2}
+  level5Profile: {fileID: 11400000, guid: 33c8fe93fa0744d1f83c1eb4895072a8, type: 2}
 --- !u!1 &500020
 GameObject:
   m_ObjectHideFlags: 0
@@ -2554,3 +2567,301 @@ SceneRoots:
   - {fileID: 2024213350}
   - {fileID: 2024213348}
   - {fileID: 872261176}
+--- !u!1 &300208
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 300209}
+  - component: {fileID: 300210}
+  m_Layer: 0
+  m_Name: UpperVerge_12
+  m_IsActive: 1
+--- !u!4 &300209
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 300208}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 137.4, y: 1.45, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 1378409873}
+--- !u!212 &300210
+SpriteRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 300208}
+  m_Enabled: 1
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_SortingOrder: -50
+  m_Sprite: {fileID: 21300000, guid: 86078a6e07c836bef93acb7403ca2c1f, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_DrawMode: 0
+  m_WasSpriteAssigned: 1
+--- !u!1 &300211
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 300212}
+  - component: {fileID: 300213}
+  m_Layer: 0
+  m_Name: ThreeLaneRoad_12
+  m_IsActive: 1
+--- !u!4 &300212
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 300211}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 137.4, y: -4.18, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 1378409873}
+--- !u!212 &300213
+SpriteRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 300211}
+  m_Enabled: 1
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_SortingOrder: -40
+  m_Sprite: {fileID: 21300000, guid: 714a806a06a3eec6d2bee05e7cef96b0, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_DrawMode: 0
+  m_WasSpriteAssigned: 1
+--- !u!1 &300214
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 300215}
+  - component: {fileID: 300216}
+  m_Layer: 0
+  m_Name: LowerVerge_12
+  m_IsActive: 1
+--- !u!4 &300215
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 300214}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 137.4, y: -8.15, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 1378409873}
+--- !u!212 &300216
+SpriteRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 300214}
+  m_Enabled: 1
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_SortingOrder: -50
+  m_Sprite: {fileID: 21300000, guid: 86078a6e07c836bef93acb7403ca2c1f, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_DrawMode: 0
+  m_WasSpriteAssigned: 1
+--- !u!1 &300217
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 300218}
+  - component: {fileID: 300219}
+  m_Layer: 0
+  m_Name: UpperVerge_13
+  m_IsActive: 1
+--- !u!4 &300218
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 300217}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 148.85, y: 1.45, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 1378409873}
+--- !u!212 &300219
+SpriteRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 300217}
+  m_Enabled: 1
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_SortingOrder: -50
+  m_Sprite: {fileID: 21300000, guid: 86078a6e07c836bef93acb7403ca2c1f, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_DrawMode: 0
+  m_WasSpriteAssigned: 1
+--- !u!1 &300220
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 300221}
+  - component: {fileID: 300222}
+  m_Layer: 0
+  m_Name: ThreeLaneRoad_13
+  m_IsActive: 1
+--- !u!4 &300221
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 300220}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 148.85, y: -4.18, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 1378409873}
+--- !u!212 &300222
+SpriteRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 300220}
+  m_Enabled: 1
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_SortingOrder: -40
+  m_Sprite: {fileID: 21300000, guid: 714a806a06a3eec6d2bee05e7cef96b0, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_DrawMode: 0
+  m_WasSpriteAssigned: 1
+--- !u!1 &300223
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 300224}
+  - component: {fileID: 300225}
+  m_Layer: 0
+  m_Name: LowerVerge_13
+  m_IsActive: 1
+--- !u!4 &300224
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 300223}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 148.85, y: -8.15, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 1378409873}
+--- !u!212 &300225
+SpriteRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 300223}
+  m_Enabled: 1
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_SortingOrder: -50
+  m_Sprite: {fileID: 21300000, guid: 86078a6e07c836bef93acb7403ca2c1f, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_DrawMode: 0
+  m_WasSpriteAssigned: 1
+--- !u!1 &500025
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 500026}
+  - component: {fileID: 500027}
+  m_Layer: 0
+  m_Name: BuggyDemoCorridorSpawner
+  m_IsActive: 1
+--- !u!4 &500026
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 500025}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 128.5, y: -1.3, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 2024213348}
+--- !u!114 &500027
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 500025}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 2f95cb60c7d441aec509eb81562d4f75, type: 3}
+  spawnerEnabled: 1
+  localCorridorDemoMode: 1
+  demoSpawnRightOffset: 9.5
+  buggyFrames:
+  - {fileID: 21300000, guid: 9b41e72c83f04d6a81c5a74f12e90b31, type: 3}
+  - {fileID: 21300000, guid: 6c52f83d94a14e7b92d6b85e23fa1c42, type: 3}
+  headlightBeamSprite: {fileID: 21300000, guid: 4d63a94ea5b24f8ca3e7c96f340b2d53, type: 3}
+  warningBadgeSprite: {fileID: 21300000, guid: e771ee167e5085977e8744a7655a8498, type: 3}
+  spawnIntervalRange: {x: 3.2, y: 4.4}
+  telegraphSeconds: 0.85
+  buggySpeed: 7.4
+  energyCost: 12
+--- !u!1 &500154
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 500155}
+  - component: {fileID: 500156}
+  - component: {fileID: 500157}
+  m_Layer: 0
+  m_Name: StationSign_8. SECURITY BUGGY (NIGHT)
+  m_IsActive: 1
+--- !u!4 &500155
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 500154}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 126, y: 1.55, z: 0}
+  m_LocalScale: {x: 1.15, y: 1.15, z: 1}
+  m_Children: []
+  m_Father: {fileID: 2024213348}
+--- !u!212 &500156
+SpriteRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 500154}
+  m_Enabled: 1
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_SortingOrder: -8
+  m_Sprite: {fileID: 21300000, guid: 4a3bb653a0e5649985cc4799b1998ef9, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_DrawMode: 0
+  m_WasSpriteAssigned: 1
+--- !u!114 &500157
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 500154}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 63811c549239404e4d4ee0627b5c3f7a, type: 3}
+  title: 8. SECURITY BUGGY (NIGHT)
+  subtitle: 0.85s Beam (265) | Press [N]/[B]
+  titleOffset: {x: 0, y: 0.92, z: 0}
+  subtitleOffset: {x: 0, y: 0.56, z: 0}
+  titleFontSize: 1.95
+  subtitleFontSize: 1.45
+  titleColor: {r: 1, g: 0.82, b: 0.25, a: 1}
+  subtitleColor: {r: 0.96, g: 0.91, b: 0.79, a: 1}
+  sortingOrder: -6
+  optionalFont: {fileID: 11400000, guid: f5d49bcf364c2704481823059ffb54e8, type: 2}
+--- !u!1 &500158
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 500159}
+  m_Layer: 0
+  m_Name: Night Lamp Showcase
+  m_IsActive: 1
+--- !u!4 &500159
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 500158}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 123.5, y: 0.55, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 2024213348}

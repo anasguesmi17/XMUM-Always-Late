@@ -35,6 +35,7 @@ public sealed class ObstacleDirector : MonoBehaviour
     [Header("Optional Managed Subsystems")]
     [SerializeField] private FallingDurianSpawner durianSpawner;
     [SerializeField] private OncomingScooterSpawner scooterSpawner;
+    [SerializeField] private SecurityBuggySpawner buggySpawner;
     [SerializeField] private RetroWeatherController weatherController;
 
     private PlayerEnergy playerEnergy;
@@ -90,6 +91,11 @@ public sealed class ObstacleDirector : MonoBehaviour
         }
     }
 
+    public bool IsPastRandomSpawnerCutoff(float worldX)
+    {
+        return profile != null && profile.randomSpawnerCutoffX > 0f && worldX >= profile.randomSpawnerCutoffX;
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -100,6 +106,8 @@ public sealed class ObstacleDirector : MonoBehaviour
             gameManager = GameManager.Instance != null ? GameManager.Instance : FindObjectOfType<GameManager>();
         if (road == null)
             road = FindObjectOfType<PrototypeRoad>();
+        if (buggySpawner == null)
+            buggySpawner = GetComponent<SecurityBuggySpawner>();
         ResolvePlayer();
         ApplyProfileGates();
     }
@@ -138,6 +146,9 @@ public sealed class ObstacleDirector : MonoBehaviour
 
         if (scooterSpawner != null)
             scooterSpawner.SetSpawnerEnabled(profile.enableOncomingScooters);
+
+        if (buggySpawner != null)
+            buggySpawner.SetSpawnerEnabled(profile.enableSecurityBuggy);
 
         if (weatherController != null)
             weatherController.SetRainActive(profile.enableTropicalRain);
