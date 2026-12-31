@@ -102,10 +102,10 @@ public static partial class RetroCampusLevelInstaller
         var camera = scene.GetRootGameObjects().Single(g => g.name == "Main Camera").GetComponent<Camera>();
         camera.orthographic = true;
         camera.orthographicSize = 9;
-        camera.transform.position = new Vector3(0, 6, -10);
+        camera.transform.position = new Vector3(157, 6.5f, -10);
         if (!camera.GetComponent<CampusGallery>()) Undo.AddComponent<CampusGallery>(camera.gameObject);
-        for (int x = -40; x <= 160; x += 20) Place(7, x, -5f / 3);
-        for (int i = 0; i < CampusGallery.Stops.Length; i++) Place(i, CampusGallery.Stops[i], 0);
+        for (int x = -40; x <= 220; x += 20) Place(7, x, -5f / 3);
+        for (int i = 0; i < CampusGallery.Stops.Length; i++) Place(CampusGallery.Prefabs[i], CampusGallery.Stops[i], 0);
         EditorSceneManager.SaveScene(scene);
     }
 
