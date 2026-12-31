@@ -80,7 +80,7 @@ public sealed class ObstacleLevelProfile : ScriptableObject
     [Range(0f, 1f)] public float weavingScooterChance = 0.45f;
 
     [Header("Level 4 Campus Security Buggy (Night Patrol)")]
-    public Vector2 buggyIntervalRange = new Vector2(5.4f, 8.0f);
+    public Vector2 buggyIntervalRange = new Vector2(10.5f, 14.5f);
     [Min(0.35f)] public float buggyTelegraphSeconds = 1.0f;
     [Min(2f)] public float buggySpeed = 5.6f;
     [Min(0f)] public float buggyEnergyCost = 12f;

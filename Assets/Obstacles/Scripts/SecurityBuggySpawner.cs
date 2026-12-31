@@ -13,6 +13,8 @@ public sealed class SecurityBuggySpawner : MonoBehaviour
     [Header("Activation & Demo Mode")]
     [SerializeField] private bool spawnerEnabled;
     [SerializeField] private bool localCorridorDemoMode;
+    [SerializeField] private bool singleDemoTriggerPerVisit = true;
+    [SerializeField] private float demoTriggerRadius = 6.5f;
     [SerializeField] private float demoSpawnRightOffset = 9.5f;
 
     [Header("Sprites")]
@@ -29,6 +31,7 @@ public sealed class SecurityBuggySpawner : MonoBehaviour
     private static readonly float[] DiscreteLaneFractions = { 0.14f, 0.50f, 0.86f };
     private float nextSpawnTimer = 3.4f;
     private int lastLaneIndex = -1;
+    private bool demoTriggeredThisVisit;
 
     public bool SpawnerEnabled => spawnerEnabled;
 
@@ -78,9 +81,26 @@ public sealed class SecurityBuggySpawner : MonoBehaviour
             director.IsPastRandomSpawnerCutoff(player.transform.position.x))
             return;
 
-        if (localCorridorDemoMode && player != null &&
-            Mathf.Abs(player.transform.position.x - transform.position.x) > 15f)
-            return;
+        if (localCorridorDemoMode && player != null)
+        {
+            float dist = Mathf.Abs(player.transform.position.x - transform.position.x);
+            if (dist > demoTriggerRadius)
+            {
+                if (dist > demoTriggerRadius + 4f)
+                    demoTriggeredThisVisit = false; // Resets only if you walk away and revisit Station 8!
+                return;
+            }
+
+            if (singleDemoTriggerPerVisit)
+            {
+                if (!demoTriggeredThisVisit)
+                {
+                    demoTriggeredThisVisit = true;
+                    TriggerBuggyPatrol(false);
+                }
+                return;
+            }
+        }
 
         nextSpawnTimer -= Time.deltaTime;
         if (nextSpawnTimer <= 0f)

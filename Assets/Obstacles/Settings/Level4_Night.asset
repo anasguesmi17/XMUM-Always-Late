@@ -54,7 +54,7 @@ MonoBehaviour:
   scooterSpeedRange: {x: 9.2, y: 11.4}
   scooterEnergyCost: 12
   weavingScooterChance: 0
-  buggyIntervalRange: {x: 5.4, y: 8}
+  buggyIntervalRange: {x: 10.5, y: 14.5}
   buggyTelegraphSeconds: 1
   buggySpeed: 5.6
   buggyEnergyCost: 12

@@ -1552,7 +1552,6 @@ Transform:
   - {fileID: 500125}
   - {fileID: 500129}
   - {fileID: 500155}
-  - {fileID: 500159}
   - {fileID: 500133}
   - {fileID: 500135}
   - {fileID: 500137}
@@ -1563,7 +1562,6 @@ Transform:
   - {fileID: 500147}
   - {fileID: 500149}
   - {fileID: 500151}
-  - {fileID: 500161}
   m_Father: {fileID: 0}
 --- !u!1 &500010
 GameObject:
@@ -2788,13 +2786,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f95cb60c7d441aec509eb81562d4f75, type: 3}
   spawnerEnabled: 1
   localCorridorDemoMode: 1
+  singleDemoTriggerPerVisit: 1
+  demoTriggerRadius: 6.5
   demoSpawnRightOffset: 9.5
   buggyFrames:
   - {fileID: 21300000, guid: 9b41e72c83f04d6a81c5a74f12e90b31, type: 3}
   - {fileID: 21300000, guid: 6c52f83d94a14e7b92d6b85e23fa1c42, type: 3}
   headlightBeamSprite: {fileID: 21300000, guid: 4d63a94ea5b24f8ca3e7c96f340b2d53, type: 3}
   warningBadgeSprite: {fileID: 21300000, guid: e771ee167e5085977e8744a7655a8498, type: 3}
-  spawnIntervalRange: {x: 4, y: 5.5}
+  spawnIntervalRange: {x: 10.5, y: 14.5}
   telegraphSeconds: 1
   buggySpeed: 5.6
   energyCost: 12
@@ -2838,7 +2838,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: 63811c549239404e4d4ee0627b5c3f7a, type: 3}
   title: 8. SECURITY BUGGY (NIGHT)
-  subtitle: 0.85s Beam (265) | Press [N]/[B]
+  subtitle: 1 Patrol on Visit | [B] Spawn | [N] Night
   titleOffset: {x: 0, y: 0.92, z: 0}
   subtitleOffset: {x: 0, y: 0.56, z: 0}
   titleFontSize: 1.95
@@ -2847,68 +2847,3 @@ MonoBehaviour:
   subtitleColor: {r: 0.96, g: 0.91, b: 0.79, a: 1}
   sortingOrder: -6
   optionalFont: {fileID: 11400000, guid: f5d49bcf364c2704481823059ffb54e8, type: 2}
---- !u!1 &500158
-GameObject:
-  m_ObjectHideFlags: 0
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 500159}
-  m_Layer: 0
-  m_Name: Night Lamp Showcase
-  m_IsActive: 1
---- !u!4 &500159
-Transform:
-  m_ObjectHideFlags: 0
-  m_GameObject: {fileID: 500158}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 123.5, y: 0.55, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 2024213348}
---- !u!1001 &500160
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 2024213348}
-    m_Modifications:
-    - target: {fileID: 68975909, guid: 81a6dc71d8e542bfd61afc92673e5086, type: 3}
-      propertyPath: m_Name
-      value: SecurityBuggy_Station8
-      objectReference: {fileID: 0}
-    - target: {fileID: 68975910, guid: 81a6dc71d8e542bfd61afc92673e5086, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 132.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 68975910, guid: 81a6dc71d8e542bfd61afc92673e5086, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -1.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 68975910, guid: 81a6dc71d8e542bfd61afc92673e5086, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8820141530519939590, guid: 81a6dc71d8e542bfd61afc92673e5086, type: 3}
-      propertyPath: loopInShowcaseCorridor
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8820141530519939590, guid: 81a6dc71d8e542bfd61afc92673e5086, type: 3}
-      propertyPath: showcaseCorridorX.x
-      value: 120
-      objectReference: {fileID: 0}
-    - target: {fileID: 8820141530519939590, guid: 81a6dc71d8e542bfd61afc92673e5086, type: 3}
-      propertyPath: showcaseCorridorX.y
-      value: 138
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 81a6dc71d8e542bfd61afc92673e5086, type: 3}
---- !u!4 &500161 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 68975910, guid: 81a6dc71d8e542bfd61afc92673e5086, type: 3}
-  m_PrefabInstance: {fileID: 500160}
-  m_PrefabAsset: {fileID: 0}

@@ -327,7 +327,7 @@ public static partial class RetroObstaclesBuilder
             p.scooterSpeedRange = new Vector2(9.2f, 11.4f);
             p.scooterEnergyCost = 12f;
             p.weavingScooterChance = 0f;
-            p.buggyIntervalRange = new Vector2(5.4f, 8.0f);
+            p.buggyIntervalRange = new Vector2(10.5f, 14.5f);
             p.buggyTelegraphSeconds = 1.0f;
             p.buggySpeed = 5.6f;
             p.buggyEnergyCost = 12f;
@@ -852,17 +852,7 @@ public static partial class RetroObstaclesBuilder
         SetField(corridorSpawner, "laneArrowSprite", assets.Art.TelegraphArrow);
 
         // Station 8 (x = 128): Level 4 Night Campus Security Buggy + Headlight Cone (sortingOrder = 265)
-        CreateStationSign(stationsRoot, assets.Art.ArenaSignBoard, font, 126f, "8. SECURITY BUGGY (NIGHT)", "Headlight Cone (265) | Press [N]/[B]");
-        var nightLampPreview = new GameObject("Night Lamp Showcase");
-        nightLampPreview.transform.SetParent(stationsRoot, false);
-        nightLampPreview.transform.position = new Vector3(123.5f, 0.55f, 0f);
-
-        var buggyShowcase = (GameObject)PrefabUtility.InstantiatePrefab(assets.SecurityBuggyPrefab, stationsRoot);
-        buggyShowcase.name = "SecurityBuggy_Station8";
-        buggyShowcase.transform.position = new Vector3(132.5f, -1.3f, 0f);
-        var buggyShowcaseComp = buggyShowcase.GetComponent<SecurityBuggyHazard>();
-        SetBool(buggyShowcaseComp, "loopInShowcaseCorridor", true);
-        SetVector2(buggyShowcaseComp, "showcaseCorridorX", new Vector2(120f, 138f));
+        CreateStationSign(stationsRoot, assets.Art.ArenaSignBoard, font, 126f, "8. SECURITY BUGGY (NIGHT)", "1 Patrol on Visit | [B] Spawn | [N] Night");
 
         var buggyCorridorObj = new GameObject("BuggyDemoCorridorSpawner");
         buggyCorridorObj.transform.SetParent(stationsRoot, false);
@@ -870,8 +860,10 @@ public static partial class RetroObstaclesBuilder
         var buggyCorridorSpawner = buggyCorridorObj.AddComponent<SecurityBuggySpawner>();
         SetBool(buggyCorridorSpawner, "spawnerEnabled", true);
         SetBool(buggyCorridorSpawner, "localCorridorDemoMode", true);
+        SetBool(buggyCorridorSpawner, "singleDemoTriggerPerVisit", true);
+        SetFloat(buggyCorridorSpawner, "demoTriggerRadius", 6.5f);
         SetFloat(buggyCorridorSpawner, "demoSpawnRightOffset", 9.5f);
-        SetVector2(buggyCorridorSpawner, "spawnIntervalRange", new Vector2(4.0f, 5.5f));
+        SetVector2(buggyCorridorSpawner, "spawnIntervalRange", new Vector2(10.5f, 14.5f));
         SetFloat(buggyCorridorSpawner, "buggySpeed", 5.6f);
         SetFloat(buggyCorridorSpawner, "telegraphSeconds", 1.0f);
         SetSpriteArray(buggyCorridorSpawner, "buggyFrames", assets.Art.SecurityBuggy);

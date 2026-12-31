@@ -133,7 +133,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 6c52f83d94a14e7b92d6b85e23fa1c42, type: 3}
   headlightBeamSprite: {fileID: 21300000, guid: 4d63a94ea5b24f8ca3e7c96f340b2d53, type: 3}
   warningBadgeSprite: {fileID: 21300000, guid: e771ee167e5085977e8744a7655a8498, type: 3}
-  spawnIntervalRange: {x: 5.4, y: 8}
+  spawnIntervalRange: {x: 10.5, y: 14.5}
   telegraphSeconds: 1
   buggySpeed: 5.6
   energyCost: 12
