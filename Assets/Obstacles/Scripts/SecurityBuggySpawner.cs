@@ -22,8 +22,8 @@ public sealed class SecurityBuggySpawner : MonoBehaviour
 
     [Header("Night Patrol Tuning")]
     [SerializeField] private Vector2 spawnIntervalRange = new Vector2(5.4f, 8.0f);
-    [SerializeField, Min(0.35f)] private float telegraphSeconds = 0.85f;
-    [SerializeField, Min(2f)] private float buggySpeed = 7.4f;
+    [SerializeField, Min(0.35f)] private float telegraphSeconds = 1.0f;
+    [SerializeField, Min(2f)] private float buggySpeed = 5.6f;
     [SerializeField, Min(0f)] private float energyCost = 12f;
 
     private static readonly float[] DiscreteLaneFractions = { 0.14f, 0.50f, 0.86f };
@@ -79,28 +79,28 @@ public sealed class SecurityBuggySpawner : MonoBehaviour
             return;
 
         if (localCorridorDemoMode && player != null &&
-            Mathf.Abs(player.transform.position.x - transform.position.x) > 13.5f)
+            Mathf.Abs(player.transform.position.x - transform.position.x) > 15f)
             return;
 
         nextSpawnTimer -= Time.deltaTime;
         if (nextSpawnTimer <= 0f)
         {
             nextSpawnTimer = Random.Range(spawnIntervalRange.x, spawnIntervalRange.y);
-            TriggerBuggyPatrol();
+            TriggerBuggyPatrol(false);
         }
     }
 
-    public void TriggerBuggyPatrol()
+    public void TriggerBuggyPatrol(bool forceSpawn = true)
     {
         if (buggyFrames == null || buggyFrames.Length == 0)
             return;
-        StartCoroutine(SpawnTelegraphedBuggyRoutine());
+        StartCoroutine(SpawnTelegraphedBuggyRoutine(forceSpawn));
     }
 
-    private IEnumerator SpawnTelegraphedBuggyRoutine()
+    private IEnumerator SpawnTelegraphedBuggyRoutine(bool forceSpawn)
     {
         ObstacleDirector director = ObstacleDirector.Instance;
-        if (!localCorridorDemoMode && director != null && (director.NearJunction || director.SetPieceActive))
+        if (!forceSpawn && !localCorridorDemoMode && director != null && (director.NearJunction || director.SetPieceActive))
             yield break;
 
         Vector2 lanes = director != null ? director.LaneBounds : new Vector2(-2.85f, 0.25f);
@@ -118,7 +118,7 @@ public sealed class SecurityBuggySpawner : MonoBehaviour
         float minHazardWindowX = player != null ? player.transform.position.x - 1.5f : rightEdgeX - 18f;
         float maxHazardWindowX = rightEdgeX + buggySpeed * (telegraphSeconds + 1.1f);
 
-        if (!TryChooseFairLane(director, player, lanes, segment, minHazardWindowX, maxHazardWindowX, out int chosenLaneIdx))
+        if (!TryChooseFairLane(director, player, lanes, segment, minHazardWindowX, maxHazardWindowX, forceSpawn, out int chosenLaneIdx))
             yield break; // Two lanes are already occupied nearby — skip this cycle so a free lane always exists!
 
         lastLaneIndex = chosenLaneIdx;
@@ -179,7 +179,7 @@ public sealed class SecurityBuggySpawner : MonoBehaviour
             yield return null;
         }
 
-        float spawnX = ComputeRightEdgeWorldX(cam) + 2.1f;
+        float spawnX = ComputeRightEdgeWorldX(cam) + 1.45f;
         Destroy(telegraphRoot);
 
         var buggyObj = new GameObject("Campus Security Buggy");
@@ -205,8 +205,16 @@ public sealed class SecurityBuggySpawner : MonoBehaviour
         PrototypeRoad.Segment segment,
         float minX,
         float maxX,
+        bool forceOnPlayerLane,
         out int selectedLane)
     {
+        if (forceOnPlayerLane && player != null)
+        {
+            float elev = director != null ? director.GetRoadElevation(segment, player.transform.position.x) : 0f;
+            selectedLane = OffsetToLaneIndex(player.transform.position.y - elev, lanes);
+            return true;
+        }
+
         bool[] blocked = new bool[DiscreteLaneFractions.Length];
 
         void MarkOffsetIfInWindow(Vector3 worldPos)
@@ -289,11 +297,12 @@ public sealed class SecurityBuggySpawner : MonoBehaviour
 
     private float ComputeRightEdgeWorldX(Camera cam)
     {
-        if (localCorridorDemoMode)
-            return transform.position.x + demoSpawnRightOffset;
-
+        // Always spawn at the player's actual right camera edge when a live camera exists (so [B] & Station 8 always appear right on screen!)
         if (cam != null)
             return cam.transform.position.x + cam.orthographicSize * cam.aspect;
+
+        if (localCorridorDemoMode)
+            return transform.position.x + demoSpawnRightOffset;
 
         return transform.position.x + 12f;
     }

@@ -18,10 +18,12 @@ public sealed class SecurityBuggyHazard : MonoBehaviour
     [SerializeField] private Sprite headlightBeamSprite;
 
     [Header("Patrol Motion & Hit")]
-    [SerializeField, Min(2f)] private float speed = 7.4f;
+    [SerializeField, Min(2f)] private float speed = 5.6f;
     [SerializeField, Min(0f)] private float energyCost = 12f;
     [SerializeField] private float laneOffset = -1.3f;
     [SerializeField] private int laneIndex = 1;
+    [SerializeField] private bool loopInShowcaseCorridor;
+    [SerializeField] private Vector2 showcaseCorridorX = new Vector2(119f, 137f);
 
     private Rigidbody2D body;
     private SpriteRenderer visual;
@@ -136,17 +138,26 @@ public sealed class SecurityBuggyHazard : MonoBehaviour
             return;
 
         float dt = Time.fixedDeltaTime;
-        remainingLifetime -= dt;
-        if (remainingLifetime <= 0f)
+        if (!loopInShowcaseCorridor)
         {
-            Destroy(gameObject);
-            return;
+            remainingLifetime -= dt;
+            if (remainingLifetime <= 0f)
+            {
+                Destroy(gameObject);
+                return;
+            }
         }
 
         float currentX = body.position.x;
         float nextX = road != null
             ? road.AdvanceX(roadSegment, currentX, -speed * dt)
             : currentX - speed * dt;
+
+        if (loopInShowcaseCorridor && nextX < showcaseCorridorX.x)
+        {
+            nextX = showcaseCorridorX.y;
+            hitPlayer = false;
+        }
 
         float elev = road != null ? road.Elevation(roadSegment, nextX) : 0f;
         body.MovePosition(new Vector2(nextX, elev + laneOffset));
@@ -175,12 +186,15 @@ public sealed class SecurityBuggyHazard : MonoBehaviour
             beamRenderer.color = new Color(1f, 0.97f, 0.84f, shimmer);
         }
 
-        Camera cam = Camera.main;
-        if (cam != null)
+        if (!loopInShowcaseCorridor)
         {
-            float leftEdge = cam.transform.position.x - cam.orthographicSize * cam.aspect - 6.5f;
-            if (transform.position.x < leftEdge)
-                Destroy(gameObject);
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                float leftEdge = cam.transform.position.x - cam.orthographicSize * cam.aspect - 6.5f;
+                if (transform.position.x < leftEdge)
+                    Destroy(gameObject);
+            }
         }
     }
 
