@@ -29,7 +29,7 @@ public static partial class RetroCampusLevelInstaller
             var grid = new CampusPixels(i);
             var tex = new Texture2D(grid.Width, grid.Height, TextureFormat.RGBA32, false);
             tex.SetPixels32(Array.ConvertAll(grid.Pixels, c =>
-                new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, (byte)(c == 0 ? 0 : 255))));
+                new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, (byte)(c == 0 ? 0 : c > 0xFFFFFF ? c >> 24 : 255))));
             tex.Apply();
             string path = Root + "Sprites/" + Name(i) + ".png";
             File.WriteAllBytes(path, tex.EncodeToPNG());
@@ -41,6 +41,7 @@ public static partial class RetroCampusLevelInstaller
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+            settings.spritePivot = new Vector2(.5f, 0);
             settings.spriteMeshType = SpriteMeshType.FullRect;
             settings.spritePixelsPerUnit = 12;
             settings.filterMode = FilterMode.Point;
@@ -54,7 +55,8 @@ public static partial class RetroCampusLevelInstaller
             platform.textureCompression = TextureImporterCompression.Uncompressed;
             importer.SetPlatformTextureSettings(platform);
             importer.SaveAndReimport();
-            if (i >= CampusPixels.PrefabCount) continue;
+            // Preserve scene overrides and component file IDs on every rebuild.
+            if (i >= CampusPixels.PrefabCount || File.Exists(PathFor(i))) continue;
 
             var go = new GameObject(Name(i));
             try
