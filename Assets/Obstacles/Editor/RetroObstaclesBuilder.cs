@@ -23,6 +23,8 @@ public static partial class RetroObstaclesBuilder
     private const string Level1ProfilePath = SettingsFolder + "/Level1_SunnyMorning.asset";
     private const string Level2ProfilePath = SettingsFolder + "/Level2_SepangRainstorm.asset";
     private const string Level3ProfilePath = SettingsFolder + "/Level3_FinalExamRush.asset";
+    private const string Level4ProfilePath = SettingsFolder + "/Level4_Night.asset";
+    private const string Level5ProfilePath = SettingsFolder + "/Level5_Graduation.asset";
 
     public sealed class GeneratedObstacleAssets
     {
@@ -30,6 +32,8 @@ public static partial class RetroObstaclesBuilder
         public ObstacleLevelProfile Level1Profile;
         public ObstacleLevelProfile Level2Profile;
         public ObstacleLevelProfile Level3Profile;
+        public ObstacleLevelProfile Level4Profile;
+        public ObstacleLevelProfile Level5Profile;
 
         public GameObject MonkeyPrefab;
         public GameObject LizardPrefab;
@@ -38,6 +42,7 @@ public static partial class RetroObstaclesBuilder
         public GameObject FallingDurianPrefab;
         public GameObject SlipperyPuddlePrefab;
         public GameObject OncomingScooterPrefab;
+        public GameObject SecurityBuggyPrefab;
         public GameObject RetroRainPrefab;
         public GameObject CampusShelterPrefab;
         public GameObject DirectorPrefab;
@@ -55,7 +60,7 @@ public static partial class RetroObstaclesBuilder
         }
 
         BuildAllAssets();
-        Debug.Log("[XMUM Obstacles] Rebuilt 12-PPU sprites, Level 1-3 ObstacleLevelProfiles, and all 10 prefabs in Assets/Obstacles/.");
+        Debug.Log("[XMUM Obstacles] Rebuilt 12-PPU sprites, Level 1-5 ObstacleLevelProfiles, and all 11 prefabs in Assets/Obstacles/.");
     }
 
     [MenuItem("Tools/XMUM Obstacles/2. Build Interactive ObstacleTest Showcase Scene", priority = 11)]
@@ -108,6 +113,46 @@ public static partial class RetroObstaclesBuilder
     [MenuItem("Tools/XMUM Obstacles/3. Campaign Installers/Apply Level 3 Obstacles & Exam Rush Traffic", priority = 32)]
     public static void MenuInstallLevel3() => InstallIntoCampaignScene("Assets/Scenes/Level3.unity", 3);
 
+    [MenuItem("Tools/XMUM Obstacles/3. Campaign Installers/Apply Level 4 Obstacles (11:59 Night Deadline)", priority = 33)]
+    public static void MenuInstallLevel4() => InstallIntoCampaignScene("Assets/Scenes/Level4.unity", 4);
+
+    [MenuItem("Tools/XMUM Obstacles/3. Campaign Installers/Apply Level 5 Obstacles (Graduation Day Finale)", priority = 34)]
+    public static void MenuInstallLevel5() => InstallIntoCampaignScene("Assets/Scenes/Level5.unity", 5);
+
+    [MenuItem("Tools/XMUM Obstacles/3. Campaign Installers/Apply Levels 4 & 5 Only (Safe Post-A2 Install)", priority = 35)]
+    public static void MenuInstallLevels4And5()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogWarning("Exit Play Mode before installing campaign obstacles.");
+            return;
+        }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+
+        GeneratedObstacleAssets assets = BuildAllAssets();
+        SceneSetup[] previousSetup = EditorSceneManager.GetSceneManagerSetup();
+        for (int lvl = 4; lvl <= 5; lvl++)
+        {
+            string path = $"Assets/Scenes/Level{lvl}.unity";
+            if (!System.IO.File.Exists(path))
+            {
+                Debug.LogWarning($"[XMUM Obstacles] Skipping missing scene {path}.");
+                continue;
+            }
+
+            Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            ObstacleLevelProfile profile = GetProfileForLevel(assets, lvl);
+            ApplyCampaignInstallationToOpenScene(scene, lvl, profile, assets);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        if (previousSetup != null && previousSetup.Length > 0 && previousSetup.All(s => !string.IsNullOrEmpty(s.path)))
+            EditorSceneManager.RestoreSceneManagerSetup(previousSetup);
+        Debug.Log("[XMUM Obstacles] Installed Level 4 (11:59 Night Deadline) and Level 5 (Graduation Day) cleanly without touching Levels 1-3!");
+    }
+
     // ---------- Batchmode Entry Points ----------
 
     public static void BuildAllAndTestSceneBatch()
@@ -120,8 +165,9 @@ public static partial class RetroObstaclesBuilder
 
     public static void VerifyGeneratedSetup(GeneratedObstacleAssets assets)
     {
-        if (assets.Level1Profile == null || assets.Level2Profile == null || assets.Level3Profile == null)
-            throw new InvalidOperationException("Missing ObstacleLevelProfile ScriptableObjects.");
+        if (assets.Level1Profile == null || assets.Level2Profile == null || assets.Level3Profile == null ||
+            assets.Level4Profile == null || assets.Level5Profile == null)
+            throw new InvalidOperationException("Missing ObstacleLevelProfile ScriptableObjects (expected Levels 1-5).");
 
         if (assets.Level1Profile.enableBushSnakes || assets.Level1Profile.enableTropicalRain || assets.Level1Profile.enableOncomingScooters)
             throw new InvalidOperationException("Level 1 profile must strictly exclude snakes, rain, and oncoming scooters.");
@@ -132,11 +178,17 @@ public static partial class RetroObstaclesBuilder
         if (!assets.Level3Profile.enableOncomingScooters || !assets.Level3Profile.allowWeavingScooters || assets.Level3Profile.enableTropicalRain)
             throw new InvalidOperationException("Level 3 profile must enable steady + weaving oncoming scooters without rain.");
 
+        if (!assets.Level4Profile.enableSecurityBuggy || assets.Level4Profile.enableTropicalRain)
+            throw new InvalidOperationException("Level 4 profile must enable the Night Security Buggy without rain.");
+
+        if (assets.Level5Profile.randomSpawnerCutoffX <= 0f || assets.Level5Profile.enableTropicalRain)
+            throw new InvalidOperationException("Level 5 profile must enforce a randomSpawnerCutoffX before the Monkey King runway.");
+
         GameObject[] prefabs =
         {
             assets.MonkeyPrefab, assets.LizardPrefab, assets.SnakePrefab, assets.FurongGoosePrefab,
             assets.FallingDurianPrefab, assets.SlipperyPuddlePrefab, assets.OncomingScooterPrefab,
-            assets.RetroRainPrefab, assets.CampusShelterPrefab, assets.DirectorPrefab
+            assets.SecurityBuggyPrefab, assets.RetroRainPrefab, assets.CampusShelterPrefab, assets.DirectorPrefab
         };
         foreach (GameObject prefab in prefabs)
         {
@@ -144,7 +196,7 @@ public static partial class RetroObstaclesBuilder
                 throw new InvalidOperationException("A required obstacle/weather prefab failed to build.");
         }
 
-        Debug.Log("[XMUM Obstacles] Automated verification PASSED: all 3 profiles, 10 prefabs, and ObstacleTest.unity validated cleanly.");
+        Debug.Log("[XMUM Obstacles] Automated verification PASSED: all 5 profiles, 11 prefabs, and ObstacleTest.unity validated cleanly.");
     }
 
     // ---------- Profiles & Prefabs Builder ----------
@@ -240,6 +292,81 @@ public static partial class RetroObstaclesBuilder
             p.scooterSpeedRange = new Vector2(10.2f, 13.5f);
             p.scooterEnergyCost = 12f;
             p.weavingScooterChance = 0.45f;
+            p.enableSecurityBuggy = false;
+            p.randomSpawnerCutoffX = 0f;
+        });
+
+        bundle.Level4Profile = CreateOrUpdateProfile(Level4ProfilePath, p =>
+        {
+            p.levelNumber = 4;
+            p.profileTitle = "Level 4 — The 11:59 Deadline (Mamak -> Guardhouse -> LY5)";
+            p.defaultLaneBounds = new Vector2(-2.85f, 0.25f);
+            p.enableMonkeys = false;
+            p.enableLizards = true;
+            p.enableFurongGeese = false;
+            p.enableBushSnakes = true;
+            p.enableFallingDurians = false;
+            p.enableSlipperyPuddles = false;
+            p.enableTropicalRain = false;
+            p.enableOncomingScooters = true;
+            p.allowWeavingScooters = false;
+            p.enableSecurityBuggy = true;
+            p.randomSpawnerCutoffX = 0f;
+            p.nightLampSafeRadius = 3.5f;
+            p.smartAttacks = true;
+            p.lizardTelegraphSeconds = 0.60f;
+            p.lizardSprintSpeed = 5.6f;
+            p.lizardEnergyCost = 10f;
+            p.snakeTelegraphSeconds = 0.65f;
+            p.snakeStrikeSpeed = 9.2f;
+            p.snakeImpactEnergyCost = 10f;
+            p.snakeVenomTotalDrain = 6f;
+            p.snakeVenomDuration = 3f;
+            p.scooterIntervalRange = new Vector2(7.4f, 10.6f);
+            p.scooterTelegraphSeconds = 0.75f;
+            p.scooterSpeedRange = new Vector2(9.2f, 11.4f);
+            p.scooterEnergyCost = 12f;
+            p.weavingScooterChance = 0f;
+            p.buggyIntervalRange = new Vector2(10.5f, 14.5f);
+            p.buggyTelegraphSeconds = 1.0f;
+            p.buggySpeed = 5.6f;
+            p.buggyEnergyCost = 12f;
+        });
+
+        bundle.Level5Profile = CreateOrUpdateProfile(Level5ProfilePath, p =>
+        {
+            p.levelNumber = 5;
+            p.profileTitle = "Level 5 — Graduation Day Finale (LY5 -> Furong Bridge -> A3 Stage)";
+            p.defaultLaneBounds = new Vector2(-2.85f, 0.25f);
+            p.enableMonkeys = true;
+            p.enableLizards = true;
+            p.enableFurongGeese = true;
+            p.enableBushSnakes = true;
+            p.enableFallingDurians = true;
+            p.enableSlipperyPuddles = false;
+            p.enableTropicalRain = false;
+            p.enableOncomingScooters = false;
+            p.allowWeavingScooters = false;
+            p.enableSecurityBuggy = false;
+            p.randomSpawnerCutoffX = 132f; // Keeps x = 134..166.2 clear for Monkey King finale!
+            p.smartAttacks = true;
+            p.monkeyTelegraphSeconds = 0.68f;
+            p.monkeyEnergyCost = 11f;
+            p.monkeyStolenSeconds = 2f;
+            p.lizardTelegraphSeconds = 0.55f;
+            p.lizardSprintSpeed = 5.9f;
+            p.lizardEnergyCost = 10f;
+            p.goslingCount = 3;
+            p.gooseWaddleSpeed = 1.95f;
+            p.gooseEnergyCost = 10f;
+            p.snakeTelegraphSeconds = 0.62f;
+            p.snakeStrikeSpeed = 9.5f;
+            p.snakeImpactEnergyCost = 10f;
+            p.snakeVenomTotalDrain = 6f;
+            p.snakeVenomDuration = 3f;
+            p.durianIntervalRange = new Vector2(6.2f, 9.2f);
+            p.durianShadowTelegraphSeconds = 0.85f;
+            p.durianEnergyCost = 10f;
         });
 
         TMP_FontAsset retroFont = LoadPreferredPixelFont();
@@ -254,6 +381,7 @@ public static partial class RetroObstaclesBuilder
         bundle.FallingDurianPrefab = SaveOrUpdatePrefab(PrefabsFolder + "/FallingDurian.prefab", "FallingDurian", root => ConfigureDurianPrefab(root, art));
         bundle.SlipperyPuddlePrefab = SaveOrUpdatePrefab(PrefabsFolder + "/SlipperyPuddle.prefab", "SlipperyPuddle", root => ConfigurePuddlePrefab(root, art));
         bundle.OncomingScooterPrefab = SaveOrUpdatePrefab(PrefabsFolder + "/OncomingScooter.prefab", "OncomingScooter", root => ConfigureScooterPrefab(root, art));
+        bundle.SecurityBuggyPrefab = SaveOrUpdatePrefab(PrefabsFolder + "/SecurityBuggy.prefab", "SecurityBuggy", root => ConfigureSecurityBuggyPrefab(root, art));
         bundle.RetroRainPrefab = SaveOrUpdatePrefab(PrefabsFolder + "/RetroRainSystem.prefab", "RetroRainSystem", root => ConfigureRainPrefab(root, art));
         bundle.CampusShelterPrefab = SaveOrUpdatePrefab(PrefabsFolder + "/CampusShelter.prefab", "CampusShelter", root => ConfigureShelterPrefab(root, art, retroFont));
         bundle.DirectorPrefab = SaveOrUpdatePrefab(PrefabsFolder + "/ObstacleLevelDirector.prefab", "ObstacleLevelDirector", root => ConfigureDirectorPrefab(root, art, bundle.Level1Profile, retroFont));
@@ -437,6 +565,22 @@ public static partial class RetroObstaclesBuilder
         SetSpriteArray(scooter, "riderFrames", art.ScooterSteady);
     }
 
+    private static void ConfigureSecurityBuggyPrefab(GameObject root, GeneratedObstacleArt art)
+    {
+        ConfigureKinematicTriggerRoot(root, art.SecurityBuggy[0], new Vector2(2.15f, 0.54f), new Vector2(0f, 0.28f));
+        var buggy = GetOrAdd<SecurityBuggyHazard>(root);
+        SetSpriteArray(buggy, "buggyFrames", art.SecurityBuggy);
+        SetField(buggy, "headlightBeamSprite", art.BuggyHeadlightBeam);
+
+        var beam = new GameObject("HeadlightBeam");
+        beam.transform.SetParent(root.transform, false);
+        beam.transform.localPosition = new Vector3(-1.18f, 0.52f, 0f);
+        beam.transform.localScale = new Vector3(0.95f, 0.90f, 1f);
+        var beamSr = beam.AddComponent<SpriteRenderer>();
+        beamSr.sprite = art.BuggyHeadlightBeam;
+        beamSr.sortingOrder = SecurityBuggyHazard.HeadlightSortingOrder;
+    }
+
     private static void ConfigureRainPrefab(GameObject root, GeneratedObstacleArt art)
     {
         var weather = GetOrAdd<RetroWeatherController>(root);
@@ -476,6 +620,7 @@ public static partial class RetroObstaclesBuilder
         var director = GetOrAdd<ObstacleDirector>(root);
         var durianSpawner = GetOrAdd<FallingDurianSpawner>(root);
         var scooterSpawner = GetOrAdd<OncomingScooterSpawner>(root);
+        var buggySpawner = GetOrAdd<SecurityBuggySpawner>(root);
 
         SetField(durianSpawner, "durianSprite", art.DurianFruit);
         SetField(durianSpawner, "shadowSprite", art.GroundShadow);
@@ -484,6 +629,10 @@ public static partial class RetroObstaclesBuilder
         SetSpriteArray(scooterSpawner, "weavingRiderFrames", art.ScooterWeave);
         SetField(scooterSpawner, "warningBadgeSprite", art.TelegraphAlert);
         SetField(scooterSpawner, "laneArrowSprite", art.TelegraphArrow);
+
+        SetSpriteArray(buggySpawner, "buggyFrames", art.SecurityBuggy);
+        SetField(buggySpawner, "headlightBeamSprite", art.BuggyHeadlightBeam);
+        SetField(buggySpawner, "warningBadgeSprite", art.TelegraphAlert);
 
         SetField(director, "profile", defaultProfile);
         if (font != null)
@@ -496,6 +645,7 @@ public static partial class RetroObstaclesBuilder
         SetField(director, "waterDropSprite", art.WaterDrop);
         SetField(director, "durianSpawner", durianSpawner);
         SetField(director, "scooterSpawner", scooterSpawner);
+        SetField(director, "buggySpawner", buggySpawner);
     }
 
     // ---------- Interactive ObstacleTest.unity Showcase Arena Builder ----------
@@ -540,21 +690,21 @@ public static partial class RetroObstaclesBuilder
         if (testSettings != null)
             SetField(manager, "settings", testSettings);
 
-        // 2. Arena World & 3-Lane PrototypeRoad (130m interactive gallery strip!)
+        // 2. Arena World & 3-Lane PrototypeRoad (148m interactive 8-station gallery strip!)
         var worldObj = new GameObject("XMUM Obstacle & Weather Showcase World");
         var road = worldObj.AddComponent<PrototypeRoad>();
         SetBool(road, "linearRoute", true);
-        SetVector2(road, "worldLimits", new Vector2(0f, 132f));
+        SetVector2(road, "worldLimits", new Vector2(0f, 152f));
         SetFloat(road, "start", 4f);
-        SetFloat(road, "finish", 124f);
-        SetFloat(road, "examEnd", 128f);
+        SetFloat(road, "finish", 144f);
+        SetFloat(road, "examEnd", 148f);
         SetVector2(road, "lanes", new Vector2(-2.85f, 0.25f));
 
         // Tiles: 12-PPU Retro 3-lane road & lush XMUM grass verges
         var groundRoot = new GameObject("Retro 3-Lane Campus Strip").transform;
         groundRoot.SetParent(worldObj.transform, false);
         float tileW = assets.Art.ArenaRoadTile.bounds.size.x;
-        for (int i = 0; i < 13; i++)
+        for (int i = 0; i < 15; i++)
         {
             float x = i * (tileW - 0.04f);
             CreateSpritePiece(groundRoot, "UpperVerge_" + i, assets.Art.ArenaVergeTile, new Vector2(x, 1.45f), -50);
@@ -632,12 +782,14 @@ public static partial class RetroObstaclesBuilder
         var director = directorInst.GetComponent<ObstacleDirector>();
         var durianSpawner = directorInst.GetComponent<FallingDurianSpawner>();
         var scooterSpawner = directorInst.GetComponent<OncomingScooterSpawner>();
+        var rootBuggySpawner = directorInst.GetComponent<SecurityBuggySpawner>();
         SetField(director, "gameManager", manager);
         SetField(director, "player", playerObj.GetComponent<ObjectivePlayer>());
         SetField(director, "road", road);
         SetField(director, "weatherController", weatherCtrl);
         SetBool(durianSpawner, "spawnerEnabled", false); // Triggered via Station 6 or [T] key in test arena!
-        SetBool(scooterSpawner, "spawnerEnabled", false); // Triggered via Station 8 corridor spawner or [Y]/[U]!
+        SetBool(scooterSpawner, "spawnerEnabled", false); // Triggered via Station 7 corridor spawner or [Y]/[U]!
+        SetBool(rootBuggySpawner, "spawnerEnabled", false); // Triggered via Station 8 corridor spawner or [B]!
 
         // 5. Nine Labeled Interactive Showcase Stations Along the 120m XMUM Strip!
         var stationsRoot = new GameObject("Showcase Stations").transform;
@@ -699,16 +851,38 @@ public static partial class RetroObstaclesBuilder
         SetField(corridorSpawner, "warningBadgeSprite", assets.Art.TelegraphAlert);
         SetField(corridorSpawner, "laneArrowSprite", assets.Art.TelegraphArrow);
 
+        // Station 8 (x = 128): Level 4 Night Campus Security Buggy + Headlight Cone (sortingOrder = 265)
+        CreateStationSign(stationsRoot, assets.Art.ArenaSignBoard, font, 126f, "8. SECURITY BUGGY (NIGHT)", "1 Patrol on Visit | [B] Spawn | [N] Night");
+
+        var buggyCorridorObj = new GameObject("BuggyDemoCorridorSpawner");
+        buggyCorridorObj.transform.SetParent(stationsRoot, false);
+        buggyCorridorObj.transform.position = new Vector3(128.5f, -1.3f, 0f);
+        var buggyCorridorSpawner = buggyCorridorObj.AddComponent<SecurityBuggySpawner>();
+        SetBool(buggyCorridorSpawner, "spawnerEnabled", true);
+        SetBool(buggyCorridorSpawner, "localCorridorDemoMode", true);
+        SetBool(buggyCorridorSpawner, "singleDemoTriggerPerVisit", true);
+        SetFloat(buggyCorridorSpawner, "demoTriggerRadius", 6.5f);
+        SetFloat(buggyCorridorSpawner, "demoSpawnRightOffset", 9.5f);
+        SetVector2(buggyCorridorSpawner, "spawnIntervalRange", new Vector2(10.5f, 14.5f));
+        SetFloat(buggyCorridorSpawner, "buggySpeed", 5.6f);
+        SetFloat(buggyCorridorSpawner, "telegraphSeconds", 1.0f);
+        SetSpriteArray(buggyCorridorSpawner, "buggyFrames", assets.Art.SecurityBuggy);
+        SetField(buggyCorridorSpawner, "headlightBeamSprite", assets.Art.BuggyHeadlightBeam);
+        SetField(buggyCorridorSpawner, "warningBadgeSprite", assets.Art.TelegraphAlert);
+
         // 6. Interactive Showcase Hotkey Controller + Telemetry HUD Canvas
         var showcaseCtrl = directorInst.AddComponent<ObstacleTestShowcaseController>();
         SetField(showcaseCtrl, "director", director);
         SetField(showcaseCtrl, "weather", weatherCtrl);
         SetField(showcaseCtrl, "durianSpawner", durianSpawner);
         SetField(showcaseCtrl, "scooterSpawner", corridorSpawner);
+        SetField(showcaseCtrl, "buggySpawner", buggyCorridorSpawner);
         SetField(showcaseCtrl, "playerEnergy", energy);
         SetField(showcaseCtrl, "level1Profile", assets.Level1Profile);
         SetField(showcaseCtrl, "level2Profile", assets.Level2Profile);
         SetField(showcaseCtrl, "level3Profile", assets.Level3Profile);
+        SetField(showcaseCtrl, "level4Profile", assets.Level4Profile);
+        SetField(showcaseCtrl, "level5Profile", assets.Level5Profile);
 
         BuildShowcaseHud(manager, energy, showcaseCtrl, font);
 
@@ -799,9 +973,7 @@ public static partial class RetroObstaclesBuilder
         SceneSetup[] previousSetup = EditorSceneManager.GetSceneManagerSetup();
         Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
 
-        ObstacleLevelProfile profile = levelNumber == 1
-            ? assets.Level1Profile
-            : (levelNumber == 2 ? assets.Level2Profile : assets.Level3Profile);
+        ObstacleLevelProfile profile = GetProfileForLevel(assets, levelNumber);
 
         ApplyCampaignInstallationToOpenScene(scene, levelNumber, profile, assets);
 
@@ -922,7 +1094,7 @@ public static partial class RetroObstaclesBuilder
             SpawnPlaced(assets.LizardPrefab, container, "Banner_Lizard", new Vector2(162f, -2.6f));
             SpawnPlaced(assets.SnakePrefab, container, "A5_Verge_BushSnake", new Vector2(174f, 0.35f));
         }
-        else
+        else if (levelNumber == 3)
         {
             // Level 3: SWE 305 Final Exam Rush (LY5 -> Guardhouse Junction [109.2] -> D5 Detour / Uphill -> LY3 [206.2])
             SpawnPlaced(assets.MonkeyPrefab, container, "Rush_Monkey_1", new Vector2(31f, -0.85f));
@@ -938,6 +1110,99 @@ public static partial class RetroObstaclesBuilder
             PlaceUphillHazard(assets.SnakePrefab, container, road, "Crest_BushSnake", 158f, 0.35f);
             PlaceUphillHazard(assets.LizardPrefab, container, road, "Crest_Lizard", 165f, -2.4f);
         }
+        else if (levelNumber == 4)
+        {
+            // Level 4: The 11:59 Deadline (Mamak [9] -> Guardhouse [90] -> LY5 [188.2])
+            // Static night ambushes sit in the dark mid-spans between "Night Lamp" pools so every lamp stays a safe rest oasis!
+            List<float> lampXs = CollectNightLampWorldXs(scene);
+            float safeRadius = profile != null ? Mathf.Max(3.2f, profile.nightLampSafeRadius) : 3.5f;
+
+            SpawnPlaced(assets.LizardPrefab, container, "Night_Mamak_Lizard", new Vector2(NudgeClearOfLamps(32f, lampXs, safeRadius), -1.95f));
+            SpawnPlaced(assets.SnakePrefab, container, "Night_Verge_BushSnake_1", new Vector2(NudgeClearOfLamps(54f, lampXs, safeRadius), 0.35f));
+            SpawnPlaced(assets.LizardPrefab, container, "Night_Walkway_Lizard_1", new Vector2(NudgeClearOfLamps(76f, lampXs, safeRadius), -0.55f));
+            SpawnPlaced(assets.SnakePrefab, container, "Night_Guardhouse_BushSnake", new Vector2(NudgeClearOfLamps(100f, lampXs, safeRadius), -2.95f));
+            SpawnPlaced(assets.LizardPrefab, container, "Night_Walkway_Lizard_2", new Vector2(NudgeClearOfLamps(121f, lampXs, safeRadius), -2.45f));
+            SpawnPlaced(assets.SnakePrefab, container, "Night_Verge_BushSnake_2", new Vector2(NudgeClearOfLamps(143f, lampXs, safeRadius), 0.35f));
+            SpawnPlaced(assets.LizardPrefab, container, "Night_LY5_Approach_Lizard", new Vector2(NudgeClearOfLamps(164f, lampXs, safeRadius), -1.15f));
+            SpawnPlaced(assets.SnakePrefab, container, "Night_LY5_Last_BushSnake", new Vector2(NudgeClearOfLamps(171f, lampXs, safeRadius), -2.95f));
+        }
+        else if (levelNumber == 5)
+        {
+            // Level 5: Graduation Day Finale (LY5 [9] -> Furong Bridge [50] -> A3 Stage [166.2])
+            // Full campus gauntlet over x = 23..130; x = 134..166.2 stays 100% clear for Monkey King Finale!
+            SpawnPlaced(assets.LizardPrefab, container, "Grad_LY5_Lizard", new Vector2(24f, -1.95f));
+            SpawnPlaced(assets.MonkeyPrefab, container, "Grad_Gate_Monkey", new Vector2(35f, -0.85f));
+            SpawnPlaced(assets.FurongGoosePrefab, container, "FurongBridge_GradGooseParade", new Vector2(48.5f, -0.35f));
+            SpawnPlaced(assets.SnakePrefab, container, "BridgeEast_BushSnake", new Vector2(61f, 0.35f));
+            SpawnPlaced(assets.LizardPrefab, container, "Promenade_Lizard_1", new Vector2(71f, -2.55f));
+            SpawnPlaced(assets.MonkeyPrefab, container, "Promenade_NoteThief_Monkey", new Vector2(81f, -1.15f));
+            SpawnPlaced(assets.SnakePrefab, container, "Lakeside_BushSnake", new Vector2(92f, -2.95f));
+            SpawnPlaced(assets.FurongGoosePrefab, container, "Lakeside_GradGooseFamily", new Vector2(102f, -2.05f));
+            SpawnPlaced(assets.LizardPrefab, container, "BannerArch_Lizard", new Vector2(112f, 0.08f));
+            SpawnPlaced(assets.MonkeyPrefab, container, "BannerArch_Monkey", new Vector2(121f, -1.45f));
+            SpawnPlaced(assets.SnakePrefab, container, "PreFinale_BushSnake", new Vector2(129.5f, 0.35f));
+        }
+    }
+
+    private static ObstacleLevelProfile GetProfileForLevel(GeneratedObstacleAssets assets, int levelNumber)
+    {
+        switch (levelNumber)
+        {
+            case 1: return assets.Level1Profile;
+            case 2: return assets.Level2Profile;
+            case 3: return assets.Level3Profile;
+            case 4: return assets.Level4Profile;
+            case 5: return assets.Level5Profile;
+            default: return assets.Level1Profile;
+        }
+    }
+
+    private static List<float> CollectNightLampWorldXs(Scene scene)
+    {
+        var xs = new List<float>();
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.StartsWith("Night Lamp") &&
+                    (t.parent == null || !t.parent.name.StartsWith("Night Lamp")))
+                {
+                    xs.Add(t.position.x);
+                }
+            }
+        }
+
+        // If Environment Makeover hasn't been clicked yet, respect the planned 8-lamp cadence (x = 22..176, step 22)
+        if (xs.Count == 0)
+        {
+            for (int i = 0; i < 8; i++)
+                xs.Add(22f + i * 22f);
+        }
+
+        return xs;
+    }
+
+    private static float NudgeClearOfLamps(float candidateX, List<float> lampXs, float minClearance)
+    {
+        float x = candidateX;
+        for (int pass = 0; pass < 4; pass++)
+        {
+            bool moved = false;
+            for (int i = 0; i < lampXs.Count; i++)
+            {
+                float dx = x - lampXs[i];
+                if (Mathf.Abs(dx) < minClearance)
+                {
+                    x = lampXs[i] + (dx >= 0f ? minClearance + 0.4f : -(minClearance + 0.4f));
+                    moved = true;
+                }
+            }
+
+            if (!moved)
+                break;
+        }
+
+        return Mathf.Clamp(x, 18f, 178f);
     }
 
     private static GameObject SpawnPlaced(GameObject prefab, Transform parent, string name, Vector2 pos)

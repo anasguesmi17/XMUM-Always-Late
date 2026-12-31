@@ -26,11 +26,12 @@ public sealed class ObstacleTestDisplay : MonoBehaviour
 
         HydroplaneSlideEffect slide = energy.GetComponent<HydroplaneSlideEffect>();
         string slipBadge = slide != null && slide.IsSliding ? "  |  <color=#BCE7FD>HYDROPLANE SLIP!</color>" : "";
+        string nightBadge = showcase != null && showcase.NightPreviewActive ? "  |  <color=#FFD23F>NIGHT 260/265</color>" : "";
         string modeBadge = showcase != null ? $"  |  Mode: <color=#FFD23F>{showcase.CurrentModeLabel}</color>" : "";
 
         label.text =
             $"<mark=#1B1B2FE6>  Energy {energy.Current:0.0}/{energy.Maximum:0} ({energy.CurrentCondition})  |  " +
-            $"{rainBadge}{slipBadge}  |  Timer {manager.Timer.GetFormattedTime()}{modeBadge}  </mark>\n" +
-            "<mark=#1B1B2FCC>  <size=72%>[WASD/Arrows] Move  |  [Space] Breathe  |  [R] Toggle Rain  |  [T] Drop Durian  |  [Y] Steady Scooter  |  [U] Weaving Scooter  |  [H] Heal  |  [0/1/2/3] Profile Gate</size>  </mark>";
+            $"{rainBadge}{slipBadge}{nightBadge}  |  Timer {manager.Timer.GetFormattedTime()}{modeBadge}  </mark>\n" +
+            "<mark=#1B1B2FCC>  <size=70%>[WASD] Move | [Space] Breathe | [R] Rain | [N] NightVision | [B] Security Buggy | [T] Durian | [Y/U] Scooter | [H] Heal | [0..5] Level Profile</size>  </mark>";
     }
 }

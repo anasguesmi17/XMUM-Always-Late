@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c3288c0696d9f30bd5208e1102de84c, type: 3}
+  m_Name: Level4_Night
+  m_EditorClassIdentifier: 
+  levelNumber: 4
+  profileTitle: "Level 4 \u2014 The 11:59 Deadline (Mamak -> Guardhouse -> LY5)"
+  defaultLaneBounds: {x: -2.85, y: 0.25}
+  enableMonkeys: 0
+  enableLizards: 1
+  enableFurongGeese: 0
+  enableBushSnakes: 1
+  enableFallingDurians: 0
+  enableSlipperyPuddles: 0
+  enableTropicalRain: 0
+  enableOncomingScooters: 1
+  allowWeavingScooters: 0
+  enableSecurityBuggy: 1
+  randomSpawnerCutoffX: 0
+  nightLampSafeRadius: 3.5
+  smartAttacks: 1
+  monkeyTelegraphSeconds: 0.7
+  monkeyEnergyCost: 12
+  monkeyStolenSeconds: 2
+  lizardTelegraphSeconds: 0.6
+  lizardSprintSpeed: 5.6
+  lizardEnergyCost: 10
+  goslingCount: 2
+  gooseWaddleSpeed: 1.85
+  gooseEnergyCost: 10
+  snakeTelegraphSeconds: 0.65
+  snakeStrikeSpeed: 9.2
+  snakeImpactEnergyCost: 10
+  snakeVenomTotalDrain: 6
+  snakeVenomDuration: 3
+  durianIntervalRange: {x: 6, y: 9}
+  durianShadowTelegraphSeconds: 0.85
+  durianEnergyCost: 10
+  puddleSlideDuration: 1.2
+  puddleSpeedMultiplier: 0.65
+  rainStreakCount: 84
+  thunderIntervalRange: {x: 7.5, y: 13.5}
+  scooterIntervalRange: {x: 7.4, y: 10.6}
+  scooterTelegraphSeconds: 0.75
+  scooterSpeedRange: {x: 9.2, y: 11.4}
+  scooterEnergyCost: 12
+  weavingScooterChance: 0
+  buggyIntervalRange: {x: 10.5, y: 14.5}
+  buggyTelegraphSeconds: 1
+  buggySpeed: 5.6
+  buggyEnergyCost: 12
