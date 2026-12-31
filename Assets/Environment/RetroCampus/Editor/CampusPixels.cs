@@ -3,11 +3,13 @@ using System;
 // Bottom-up pixel grid shared by the editor rebuild and offline export.
 internal sealed class CampusPixels
 {
-    internal const int PrefabCount = 9; // Remaining entries are standalone scenery textures.
+    internal const int PrefabCount = 14; // Remaining entries are standalone scenery textures.
     internal static readonly string[] Names = {
         "FurongBridge", "LY5_DormTower", "D5_HostelParking", "Guardhouse",
         "A3_GreatHall", "B1_CoveredWalkway", "LY3_ExamBlock", "Promenade", "HillMarker",
-        "GoldenSky", "GoldenHills", "HillEmbankment", "ParkingBay"
+        "Mamak", "NightLamp", "LY5_NightLaptop", "GraduationStage", "GradBanner",
+        "GoldenSky", "GoldenHills", "HillEmbankment", "ParkingBay",
+        "NightSky", "NightHills", "GradSky"
     };
 
     const int Ink = 0x1B1B2F, White = 0xFFF5DC, Shade = 0xAFBBC4, Brick = 0xBE503F;
@@ -17,15 +19,23 @@ internal sealed class CampusPixels
 
     internal CampusPixels(int index)
     {
-        Width = new[] {312, 140, 192, 104, 184, 144, 190, 240, 20, 432, 384, 924, 27}[index];
-        Height = new[] {86, 174, 110, 58, 142, 55, 111, 200, 32, 276, 113, 456, 13}[index];
+        Width = new[] {312, 140, 192, 104, 184, 144, 190, 240, 20, 168, 49, 140, 160, 84, 432, 384, 924, 27, 432, 384, 432}[index];
+        Height = new[] {86, 174, 110, 58, 142, 55, 111, 200, 32, 76, 84, 174, 96, 72, 276, 113, 456, 13, 276, 113, 276}[index];
         Pixels = new int[Width * Height];
         switch (index)
         {
-            case 9: Sunrise(); return;
-            case 10: Ridges(); return;
-            case 11: Terrace(); return;
-            case 12: Bay(); return;
+            case 9: Mamak(); break;
+            case 10: Lamp(); break;
+            case 11: Laptop(); break;
+            case 12: Festival(true); break;
+            case 13: Festival(false); break;
+            case 18: Sky(true); return;
+            case 19: NightHills(); return;
+            case 20: Sky(false); return;
+            case 14: Sunrise(); return;
+            case 15: Ridges(); return;
+            case 16: Terrace(); return;
+            case 17: Bay(); return;
             case 0: Bridge(); break;
             case 1: Dorm(); break;
             case 2: Parking(); break;
@@ -44,8 +54,12 @@ internal sealed class CampusPixels
                 break;
         }
         var original = (int[])Pixels.Clone();
+        // Translucent lamp glow should fade out without a dark border.
+        if (index == 10)
+            for (int i = 0; i < original.Length; i++)
+                if (original[i] > 0xFFFFFF) original[i] = 0;
         for (int i = 0; i < Pixels.Length; i++)
-            if (original[i] == 0 && ((i >= Width && original[i - Width] != 0) ||
+            if (Pixels[i] == 0 && ((i >= Width && original[i - Width] != 0) ||
                 (i + Width < Pixels.Length && original[i + Width] != 0) ||
                 (i % Width > 0 && original[i - 1] != 0) ||
                 (i % Width < Width - 1 && original[i + 1] != 0)))
@@ -374,5 +388,197 @@ internal sealed class CampusPixels
         for (int x = 6; x < 22; x += 5) Rect(x, 2, 3, 1, Gold);
         Rect(12, 4, 3, 4, White);
         Rect(10, 7, 7, 1, White);
+    }
+
+    const int Wine = 0x892540, Mint = 0x44BCAB, Cream = 0xFFF6AC;
+
+    void Disc(int x, int y, int r, int color)
+    {
+        for (int j = -r; j <= r; j++)
+        {
+            int d = (int)Math.Sqrt(r * r - j * j);
+            Rect(x - d, y + j, d * 2 + 1, 1, color);
+        }
+    }
+
+    void Chair(int x, int y, int c)
+    {
+        Rect(x, y, 2, 8, c);
+        Rect(x + 8, y, 2, 8, c);
+        Rect(x, y + 6, 10, 9, Ink);
+        Rect(x + 1, y + 7, 8, 7, c);
+        Rect(x + 2, y + 12, 6, 1, White);
+        Rect(x + 3, y + 9, 4, 2, Ink);
+    }
+
+    void Mamak()
+    {
+        Rect(30, 2, 108, 51, Ink);
+        Rect(34, 6, 100, 41, 0xA04634);
+        for (int x = 36; x < 132; x += 12)
+        {
+            Rect(x, 23, 10, 17, Gold);
+            Rect(x, 25, 10, 14, Cream);
+            Rect(x + 2, 23, 6, 5 + x % 7, Teal);
+            Rect(x + 3, 26, 2, 2, Mint);
+            Rect(x, 5, 10, 11, Wine);
+        }
+        Rect(27, 17, 114, 6, Ink);
+        Rect(28, 20, 112, 2, Shade);
+        for (int x = 68; x < 104; x += 12)
+        {
+            Rect(x, 23, 11, 6, Shade);
+            Rect(x, 28, 11, 2, White);
+            Rect(x + 4, 30, 3, 2, Ink);
+        }
+        for (int i = 0; i < 12; i++)
+        {
+            int x = 24 + i * 10;
+            int c = i % 2 == 0 ? Red : White;
+            Rect(x, 45, 10, 13, c);
+            Rect(x, 44, 10, 4, i % 2 == 0 ? Wine : Gold);
+            Rect(x + 1, 42, 8, 2, c);
+        }
+        for (int i = 0; i < 120; i++)
+        {
+            int d = i % 40 - 20, y = 36 + d * d / 55;
+            Rect(i + 24, y, 1, 1, Ink);
+            if (i % 8 != 4) continue;
+            Disc(i + 24, y - 2, 2, Gold);
+            Disc(i + 24, y - 2, 1, White);
+        }
+        Rect(58, 54, 52, 19, Ink);
+        Rect(59, 55, 50, 17, Gold);
+        Sign("MAMAK", 84, 58, Wine, Cream);
+        for (int x = 3; x < 140; x += 126)
+        {
+            Chair(x, 1, Red);
+            Chair(x + 26, 1, Red);
+            Rect(x + 17, 2, 2, 12, Shade);
+            Rect(x + 11, 1, 14, 2, Shade);
+            Rect(x + 8, 12, 20, 3, Shade);
+            Rect(x + 8, 14, 20, 1, White);
+            Rect(x + 15, 15, 4, 6, Gold);
+            Rect(x + 16, 20, 1, 4, White);
+        }
+    }
+
+    void Lamp()
+    {
+        // High byte carries partial alpha for the three rings of light.
+        Disc(24, 60, 22, 0x18FFB733);
+        Disc(24, 60, 16, 0x30FFC444);
+        Disc(24, 60, 11, 0x60FFCF66);
+        Rect(22, 1, 5, 53, Ink);
+        Rect(23, 3, 1, 48, Shade);
+        Rect(19, 1, 11, 4, Ink);
+        Rect(18, 52, 13, 16, Ink);
+        Rect(19, 54, 11, 12, Gold);
+        Rect(21, 55, 7, 10, Cream);
+        Rect(24, 54, 1, 12, White);
+        for (int i = 0; i < 9; i++) Rect(15 + i, 67 + i, 19 - i * 2, 1, Ink);
+        Rect(16, 67, 17, 1, Mint);
+    }
+
+    void Laptop()
+    {
+        Dorm();
+        for (int i = 0; i < Pixels.Length; i++)
+        {
+            int c = Pixels[i];
+            if (c == 0 || c == Ink) continue;
+            Pixels[i] = c == White ? 0x596280 : c == Shade ? 0x414863 :
+                c == Red || c == Brick ? 0x74334A : 0x16213D;
+        }
+        // Right wing, ninth floor. One lit room with an open laptop silhouette.
+        Rect(99, 98, 10, 10, 0xB16A47);
+        Rect(100, 99, 8, 8, Gold);
+        Rect(101, 100, 6, 6, Cream);
+        Rect(102, 100, 4, 3, Ink);
+        Rect(101, 99, 6, 1, Ink);
+        Rect(103, 101, 2, 1, Mint);
+    }
+
+    void Festival(bool stage)
+    {
+        int mid = Width / 2;
+        foreach (int x in new[] { 12, Width - 13 })
+        {
+            Rect(x - 4, 1, 9, 62, Wine);
+            Rect(x - 3, 2, 5, 61, Red);
+            for (int i = 0; i < 48; i++) Rect(x - 4 + i % 8, 8 + i, 2, 3, Gold);
+            Rect(x - 7, 1, 15, 6, Ink);
+            Rect(x - 7, 5, 15, 2, Gold);
+            Disc(x, 64, 5, Gold);
+        }
+        Rect(9, 48, Width - 18, 16, Wine);
+        Rect(9, 63, Width - 18, 2, Gold);
+        for (int x = 18; x < Width - 20; x += 8)
+            for (int j = 0; j < 4; j++) Rect(x + j, 47 - j, 7 - 2 * j, 1, j % 2 == 0 ? Gold : Red);
+        Sign(stage ? "GRADUATION" : "CONGRATS", mid, 51, Red, White);
+        if (!stage) return;
+        Rect(5, 1, Width - 10, 12, Ink);
+        Rect(6, 5, Width - 12, 6, 0x955442);
+        for (int j = 0; j < 12; j++)
+        {
+            Rect(mid - 24 + j, j + 1, 48 - j * 2, 1, Gold);
+            Rect(mid - 21 + j, j + 1, 42 - j * 2, 1, Red);
+        }
+        for (int x = 24; x <= 136; x += 14)
+            if (Math.Abs(x - mid) > 20) Chair(x - 5, 13, Teal);
+        Rect(mid - 10, 13, 20, 21, Wine);
+        Rect(mid - 13, 33, 26, 4, Gold);
+        Rect(mid + 6, 37, 2, 6, Ink);
+        Rect(mid + 3, 42, 5, 2, Ink);
+        Disc(mid, 24, 6, Gold);
+        Disc(mid, 24, 4, Red);
+        for (int i = 0; i <= 24; i++)
+        {
+            int x = 8 + i * 6, y = 86 - (i - 12) * (i - 12) / 6;
+            Disc(x, y, 6, Ink);
+            Disc(x, y, 5, i % 3 == 0 ? Red : i % 3 == 1 ? Gold : Mint);
+            Rect(x - 3, y + 2, 3, 2, White);
+        }
+        Sign("CONGRATS", mid, 66, Teal);
+    }
+
+    void Sky(bool night)
+    {
+        int[] colors = night ? new[] {0x504675,0x363665,0x222754,0x151C42,0x0B1130}
+                             : new[] {0xFFCF89,0xFFE3A8,0xABE6ED,0x73D5ED,0x55B9EA};
+        for (int y = 0; y < Height; y++)
+            Rect(0, y, Width, 1, colors[y * 5 / Height]);
+        var rng = new Random(305);
+        for (int i = 0; i < (night ? 240 : 16); i++)
+        {
+            int x = rng.Next(4, Width - 40), y = rng.Next(50, Height - 10);
+            if (night)
+            {
+                Rect(x, y, 1, 1, Shade);
+                if (i % 9 != 0) continue;
+                Rect(x - 1, y, 3, 1, White);
+                Rect(x, y - 1, 1, 3, White);
+            }
+            else
+            {
+                Rect(x, y, 38, 3, White);
+                Rect(x + 9, y + 3, 18, 5, White);
+            }
+        }
+        Disc(302, 154, 20, night ? 0x444878 : Gold);
+        Disc(302, 154, 16, Cream);
+        if (night) Disc(309, 159, 14, colors[2]);
+    }
+
+    void NightHills()
+    {
+        Ridges();
+        for (int i = 0; i < Pixels.Length; i++)
+        {
+            int c = Pixels[i];
+            if (c == 0) continue;
+            Pixels[i] = c == Gold ? 0x7095AC : c == 0x405958 ? 0x10263B :
+                c == 0x766476 ? 0x203455 : c == 0x9DAB60 ? 0x245062 : 0x374570;
+        }
     }
 }
