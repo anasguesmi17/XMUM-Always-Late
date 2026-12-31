@@ -5,12 +5,14 @@ using UnityEngine;
 ///  - Level 1 (Sunny Morning): Basking Lizards + Furong Bridge Geese + Note-Thief Monkeys
 ///  - Level 2 (Sepang Thunderstorm): Lizards + Bush-Ambush Snakes + Durians + Puddles + Rain & Shelters
 ///  - Level 3 (Final Exam Rush): Monkeys + Snakes + Lizards + Durians + Steady & Lane-Weaving Oncoming E-Scooters
+///  - Level 4 (The 11:59 Deadline): Night Security Buggy (0.85s Headlight Cone) + Snakes + Lizards + Night Scooters
+///  - Level 5 (Graduation Day Finale): Full Campus Gauntlet (x < 134) + Clear Boss Runway for Monkey King Finale
 /// </summary>
 [CreateAssetMenu(menuName = "XMUM/Obstacles/Obstacle Level Profile", fileName = "ObstacleLevelProfile")]
 public sealed class ObstacleLevelProfile : ScriptableObject
 {
     [Header("Level Identity")]
-    [Range(1, 3)] public int levelNumber = 1;
+    [Range(1, 5)] public int levelNumber = 1;
     public string profileTitle = "Level 1 — Sunny Sepang Morning";
     public Vector2 defaultLaneBounds = new Vector2(-2.85f, 0.25f);
 
@@ -26,6 +28,13 @@ public sealed class ObstacleLevelProfile : ScriptableObject
     public bool enableTropicalRain = false;
     public bool enableOncomingScooters = false;
     public bool allowWeavingScooters = false;
+    public bool enableSecurityBuggy = false;
+
+    [Header("Route & Set-Piece Guardrails")]
+    [Tooltip("If > 0, random spawners (durians, scooters, buggies) stop past this world X so finale set-pieces stay clean.")]
+    [Min(0f)] public float randomSpawnerCutoffX = 0f;
+    [Tooltip("Minimum safe breathing radius kept free of placed hazards around lit Level 4 'Night Lamp' pools.")]
+    [Min(0f)] public float nightLampSafeRadius = 3.5f;
 
     [Header("Smart Attacks (aim at the path the student is running, always after a clear '!')")]
     public bool smartAttacks = false;
@@ -69,4 +78,10 @@ public sealed class ObstacleLevelProfile : ScriptableObject
     public Vector2 scooterSpeedRange = new Vector2(9.8f, 13.2f);
     [Min(0f)] public float scooterEnergyCost = 16f;
     [Range(0f, 1f)] public float weavingScooterChance = 0.45f;
+
+    [Header("Level 4 Campus Security Buggy (Night Patrol)")]
+    public Vector2 buggyIntervalRange = new Vector2(5.4f, 8.0f);
+    [Min(0.35f)] public float buggyTelegraphSeconds = 0.85f;
+    [Min(2f)] public float buggySpeed = 7.4f;
+    [Min(0f)] public float buggyEnergyCost = 12f;
 }

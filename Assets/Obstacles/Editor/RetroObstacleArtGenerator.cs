@@ -48,6 +48,8 @@ public static partial class RetroObstaclesBuilder
 
         public Sprite[] ScooterSteady;
         public Sprite[] ScooterWeave;
+        public Sprite[] SecurityBuggy;
+        public Sprite BuggyHeadlightBeam;
         public Sprite TelegraphAlert;
         public Sprite TelegraphArrow;
 
@@ -155,6 +157,12 @@ public static partial class RetroObstaclesBuilder
                 SaveSprite("Scooter_Weave1", Grid(ScooterWeaveRows, true, 0), SpriteAlignment.BottomCenter),
                 SaveSprite("Scooter_Weave2", Grid(ScooterWeaveRows, true, 1), SpriteAlignment.BottomCenter),
             },
+            SecurityBuggy = new[]
+            {
+                SaveSprite("Security_Buggy1", DrawSecurityBuggy(36, 22, 0), SpriteAlignment.BottomCenter),
+                SaveSprite("Security_Buggy2", DrawSecurityBuggy(36, 22, 1), SpriteAlignment.BottomCenter),
+            },
+            BuggyHeadlightBeam = SaveSprite("Buggy_HeadlightBeam", DrawHeadlightBeam(68, 22), SpriteAlignment.RightCenter),
             TelegraphAlert = SaveSprite("Telegraph_Alert", DrawAlertBadge(), SpriteAlignment.Center),
             TelegraphArrow = SaveSprite("Telegraph_LaneArrow", DrawLaneArrow(), SpriteAlignment.Center),
 
@@ -832,6 +840,132 @@ public static partial class RetroObstaclesBuilder
         Box(p, 2, 4, w - 3, h - 3, ObstaclePalette.Slate);
         Box(p, 3, h - 4, w - 4, h - 3, ObstaclePalette.Terracotta);
         Outline(p);
+        return p;
+    }
+
+    private static Color[,] DrawSecurityBuggy(int w, int h, int frame)
+    {
+        var p = new Color[w, h];
+        Color bodyWhite = ObstaclePalette.GooseWhite;
+        Color bodyShade = ObstaclePalette.GooseShade;
+        Color navyStripe = ObstaclePalette.Hex(0x1D3557);
+        Color guardSuit = ObstaclePalette.Hex(0x23395B);
+        Color skin = ObstaclePalette.Hex(0xF2B48A);
+        Color tire = ObstaclePalette.Hex(0x222236);
+        Color rim = ObstaclePalette.Hex(0x9BA4B5);
+        Color glass = ObstaclePalette.Hex(0x9FD0F5, 0.85f);
+        Color headlight = ObstaclePalette.Hex(0xFFF3B0);
+        Color beaconBright = frame == 0 ? ObstaclePalette.Yellow : ObstaclePalette.Orange;
+        Color beaconDim = frame == 0 ? ObstaclePalette.Orange : ObstaclePalette.Hex(0x9E412E);
+
+        int bob = frame == 1 ? 1 : 0;
+
+        // Lower golf-cart chassis & navy SECURITY stripe (facing left)
+        Box(p, 4, 4 + bob, 31, 9 + bob, bodyWhite);
+        Box(p, 4, 4 + bob, 31, 5 + bob, bodyShade);
+        Box(p, 6, 6 + bob, 29, 7 + bob, navyStripe);
+        // Gold badge accent on door
+        Box(p, 15, 6 + bob, 17, 7 + bob, ObstaclePalette.Yellow);
+
+        // Rear cargo box & bumper
+        Box(p, 27, 9 + bob, 32, 11 + bob, bodyShade);
+        Box(p, 31, 4 + bob, 33, 6 + bob, navyStripe);
+
+        // Front hood, bumper & glowing twin headlights on left nose
+        Box(p, 3, 7 + bob, 10, 10 + bob, bodyWhite);
+        Box(p, 2, 6 + bob, 4, 8 + bob, headlight);
+        Dot(p, 2, 7 + bob, Color.white);
+
+        // Security officer seated inside cab (cap + uniform + hands on steering wheel)
+        Box(p, 16, 10 + bob, 20, 13 + bob, guardSuit);
+        Box(p, 15, 14 + bob, 19, 16 + bob, skin);
+        Box(p, 14, 16 + bob, 20, 17 + bob, navyStripe);
+        Dot(p, 14, 16 + bob, ObstaclePalette.Yellow);
+        // Steering column & hands
+        Box(p, 11, 10 + bob, 12, 12 + bob, tire);
+        Box(p, 12, 12 + bob, 15, 12 + bob, skin);
+
+        // Seat backrest
+        Box(p, 22, 10 + bob, 24, 13 + bob, tire);
+
+        // Windshield & roof canopy pillars
+        Box(p, 9, 10 + bob, 10, 17 + bob, glass);
+        Box(p, 25, 10 + bob, 26, 17 + bob, bodyShade);
+        Box(p, 8, 17 + bob, 28, 18 + bob, bodyWhite);
+        Box(p, 9, 17 + bob, 27, 17 + bob, navyStripe);
+
+        // Rotating amber security roof beacon
+        Box(p, 16, 19 + bob, 18, 20 + bob, frame == 0 ? beaconBright : beaconDim);
+        Box(p, 19, 19 + bob, 21, 20 + bob, frame == 1 ? beaconBright : beaconDim);
+
+        // Front & rear rubber tires (grounded at y = 1..6)
+        DrawBuggyWheel(p, 9, 3, tire, rim, frame);
+        DrawBuggyWheel(p, 26, 3, tire, rim, frame);
+
+        Outline(p);
+        return p;
+    }
+
+    private static void DrawBuggyWheel(Color[,] p, int cx, int cy, Color tire, Color rim, int frame)
+    {
+        for (int dx = -3; dx <= 3; dx++)
+        {
+            for (int dy = -2; dy <= 2; dy++)
+            {
+                if (dx * dx + dy * dy <= 10)
+                    Dot(p, cx + dx, cy + dy, tire);
+            }
+        }
+
+        Dot(p, cx, cy, rim);
+        if (frame == 0)
+        {
+            Dot(p, cx - 1, cy, Color.white);
+            Dot(p, cx + 1, cy, rim);
+        }
+        else
+        {
+            Dot(p, cx, cy + 1, Color.white);
+            Dot(p, cx, cy - 1, rim);
+        }
+    }
+
+    private static Color[,] DrawHeadlightBeam(int w, int h)
+    {
+        // Pivot is RightCenter (x = w - 1, y = h / 2): warm dithered pixel cone expanding right -> left
+        var p = new Color[w, h];
+        float midY = (h - 1) * 0.5f;
+        for (int x = 0; x < w; x++)
+        {
+            // t = 0 at right origin (bright narrow lamp), t = 1 at far left tip (wide soft fade)
+            float t = 1f - (x / (float)(w - 1));
+            float halfSpan = Mathf.Lerp(2.0f, midY - 0.5f, t);
+            for (int y = 0; y < h; y++)
+            {
+                float dy = Mathf.Abs(y - midY);
+                if (dy > halfSpan)
+                    continue;
+
+                float edgeFactor = 1f - (dy / Mathf.Max(0.5f, halfSpan));
+                float distFactor = 1f - t * 0.82f;
+                float intensity = distFactor * Mathf.Lerp(0.55f, 1f, edgeFactor);
+
+                // Pixel-stepped ordered dithering near cone outer/far edges so it stays 100% retro 12-PPU
+                bool checker = ((x + y) & 1) == 0;
+                bool sparse = ((x & 1) == 0) && ((y & 1) == 0);
+                if (t > 0.78f && !sparse)
+                    continue;
+                if ((t > 0.48f || edgeFactor < 0.35f) && !checker)
+                    continue;
+
+                Color warm = t < 0.25f
+                    ? Color.Lerp(Color.white, ObstaclePalette.Yellow, t * 2.5f)
+                    : Color.Lerp(ObstaclePalette.Yellow, ObstaclePalette.Orange, (t - 0.25f) * 0.6f);
+                warm.a = Mathf.Clamp(intensity * 0.78f, 0.14f, 0.82f);
+                p[x, y] = warm;
+            }
+        }
+
         return p;
     }
 }
