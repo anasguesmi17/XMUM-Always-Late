@@ -116,6 +116,97 @@ public static partial class RetroCampusLevelInstaller
     [MenuItem(Menu + "5. Apply Retro XMUM Campus Makeover To Level 3")]
     public static void LevelThree() => Apply(3);
 
+    [MenuItem(Menu + "6. Apply Night Campus Makeover To Level 4")]
+    public static void LevelFour() => Apply(4);
+    [MenuItem(Menu + "7. Apply Graduation Campus Makeover To Level 5")]
+    public static void LevelFive() => Apply(5);
+
+    static void FinalCampus(bool night, GameObject[] roots, Transform art)
+    {
+        var sky = Pixel(night ? "XMUM_NightSky" : "XMUM_GradSky");
+        var hills = night ? Pixel("XMUM_NightHills") : null;
+        string[] remove = night
+            ? new[] { "West Rain Shelter", "East Rain Shelter", "SHELTER", "LY5 Accommodation",
+                "LY5 ACCOMMODATION", "B1 Building", "A5 Building", "B1", "A5", "Street Lamp",
+                "Lamp Glow", "Puddle", "Umbrella Stall", "Stall Sign", "Wet Floor Sign",
+                "Campus Bus", "Bus Name", "Finish Banner", "Banner Text" }
+            : new[] { "A1 Building", "A2 Building", "A3 Building", "A1", "A2", "A3",
+                "LY5 Accommodation", "Bridge Deck and Supports" };
+
+        // The clones hold parallax tiles and checkpoint signs under Prototype World.
+        // Only change the visual component, including any child lettering.
+        foreach (var root in roots.Where(g => g && (g.name == "XMUM Retro Level" || g.name == "XMUM Prototype")))
+        foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+        {
+            var t = renderer.transform;
+            bool hide = false;
+            for (var a = t; a && a != root.transform; a = a.parent)
+            {
+                if (remove.Contains(a.name) || (night && (a.name.StartsWith("Umbrella Student") ||
+                    a.name.StartsWith("Dry Pad ") || a.name == "Waiting Student" || a.name == "Shuttle")))
+                    hide = true;
+            }
+            if (hide)
+            {
+                Undo.RecordObject(renderer, Group);
+                renderer.enabled = false;
+            }
+            else if (renderer is SpriteRenderer sr)
+            {
+                bool retro = root.name == "XMUM Retro Level";
+                bool isSky = (retro || t.parent.name == "Parallax Sky") &&
+                    (sr.name == "Sky" || sr.name.StartsWith("Sky "));
+                bool isHill = (retro || t.parent.name == "Parallax Hills") &&
+                    (sr.name == "Hills" || sr.name.StartsWith("Hills "));
+                if (isSky || (night && isHill))
+                {
+                    Undo.RecordObject(sr, Group);
+                    sr.sprite = isSky ? sky : hills;
+                    sr.color = Color.white;
+                }
+                else if (night && (sr.name.StartsWith("Tree ") || sr.name.StartsWith("Grass Verge") ||
+                    sr.name.StartsWith("Foreground Planting") || sr.name.StartsWith("Cloud") ||
+                    sr.name.StartsWith("Water") || (retro && sr.name == "Bus Stop")))
+                {
+                    Undo.RecordObject(sr, Group);
+                    sr.color = new Color(.56f, .65f, .88f);
+                }
+                else continue;
+            }
+            else continue;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+        }
+
+        void Add(int index, float x, float y, int order, float scale = 1, string label = null)
+        {
+            var go = Place(index, x, y, art);
+            if (label != null) go.name = label;
+            go.transform.localScale = Vector3.one * scale;
+            var sr = go.GetComponent<SpriteRenderer>();
+            sr.sortingOrder = order;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(go);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(go.transform);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(sr);
+        }
+
+        if (night)
+        {
+            Add(9, 10, .9f, -13);
+            Add(3, 90, .9f, -14);
+            Add(11, 188, .91f, -14, .75f);
+            for (int i = 1; i <= 8; i++)
+                Add(10, 22f * i, .78f, -12, label: "Night Lamp " + i);
+        }
+        else
+        {
+            Add(1, 10, .91f, -19, .75f);
+            Add(0, 50, -5.6f, -39);
+            foreach (float x in new[] { 86f, 112f, 136f, 152f }) Add(13, x, .78f, -13);
+            Add(4, 164.5f, .91f, -19);
+            Add(12, 166.5f, .78f, -12, .8f);
+        }
+    }
+
     static void Apply(int level)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -124,7 +215,7 @@ public static partial class RetroCampusLevelInstaller
         var scene = SceneManager.GetActiveScene();
         if (scene.path != path)
         {
-            if (level != 3)
+            if (level < 3)
             {
                 Debug.LogWarning("Open Level" + level + " in Edit Mode first.");
                 return;
@@ -132,8 +223,8 @@ public static partial class RetroCampusLevelInstaller
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
         }
-        else if (level == 3 && scene.isDirty && !EditorUtility.DisplayDialog("Level 3",
-            "Applying the makeover will also save current Level 3 edits.", "Apply and save", "Cancel"))
+        else if (level >= 3 && scene.isDirty && !EditorUtility.DisplayDialog("Level " + level,
+            "Applying the makeover will also save current scene edits.", "Apply and save", "Cancel"))
             return;
         var roots = scene.GetRootGameObjects();
         var road = roots.SelectMany(g => g.GetComponentsInChildren<PrototypeRoad>(true)).Single();
@@ -164,7 +255,8 @@ public static partial class RetroCampusLevelInstaller
                 PrefabUtility.RecordPrefabInstancePropertyModifications(item.transform);
             }
 
-            if (level == 1)
+            if (level >= 4) FinalCampus(level == 4, roots, group.transform);
+            else if (level == 1)
             {
                 Replace("Bridge Deck and Supports", 0);
                 Replace("A3 Building", 4);
@@ -189,7 +281,7 @@ public static partial class RetroCampusLevelInstaller
                 FinishRush(scene, road, renderers, group.transform);
             }
             EditorSceneManager.MarkSceneDirty(scene);
-            if (level == 3 && !EditorSceneManager.SaveScene(scene))
+            if (level >= 3 && !EditorSceneManager.SaveScene(scene))
                 throw new IOException("Could not save " + path);
             Undo.CollapseUndoOperations(undo);
         }
