@@ -46,6 +46,15 @@ public sealed class RetroButton : MonoBehaviour,
         Apply();
     }
 
+    /// <summary>A silent button does not play the normal click (locked level cards have their own sound).</summary>
+    public bool Silent { get; set; }
+
+    public void SetNormalColor(Color color)
+    {
+        normalColor = color;
+        Apply();
+    }
+
     public void SetLabel(string text)
     {
         if (label != null)
@@ -55,7 +64,11 @@ public sealed class RetroButton : MonoBehaviour,
     private void Awake()
     {
         button = GetComponent<Button>();
-        button.onClick.AddListener(() => AnyPressed?.Invoke(this));
+        button.onClick.AddListener(() =>
+        {
+            if (!Silent)
+                AnyPressed?.Invoke(this);
+        });
     }
 
     private void OnEnable()
