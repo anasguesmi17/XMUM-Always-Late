@@ -16,7 +16,7 @@ public sealed class RetroAudio : MonoBehaviour
         ScooterBell = "Scooter Bell", GooseHonk = "Goose Honk", PuddleSplash = "Puddle Splash";
 
     public const string MenuMusic = "Music Menu", LevelMusic = "Music Level",
-        ExamMusic = "Music Exam";
+        ExamMusic = "Music Exam", NightMusic = "Music Night", GraduationMusic = "Music Graduation";
 
     private static RetroAudio instance;
 
@@ -133,10 +133,15 @@ public sealed class RetroAudio : MonoBehaviour
         if (scene.name == "MainMenu")
             PlayMusic(MenuMusic);
         else if (scene.name.StartsWith("Level"))
-            PlayMusic(scene.name == "Level3" ? ExamMusic : LevelMusic, restart: true);
+            PlayMusic(TrackFor(scene.name), restart: true);
         else
             music.Stop(); // the introduction has its own alarm sound
     }
+
+    private static string TrackFor(string level) =>
+        level == "Level3" ? ExamMusic :
+        level == "Level4" ? NightMusic :
+        level == "Level5" ? GraduationMusic : LevelMusic;
 
     private void PlayMusic(string name, bool restart = false)
     {

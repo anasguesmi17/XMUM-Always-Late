@@ -63,6 +63,7 @@ public sealed class RetroGameUI : MonoBehaviour
     private bool transitioning;
     private bool musicHurried;
     private Vector2 timerRest;
+    private GameObject pauseSettings;
 
     // ---------- Setup ----------
 
@@ -89,6 +90,7 @@ public sealed class RetroGameUI : MonoBehaviour
             ? "WASD / ARROWS: MOVE     E: SCOOTER     SPACE: BREATHE     ESC: PAUSE"
             : "WASD / ARROWS: MOVE     SPACE: BREATHE     ESC: PAUSE";
         manager.ProgressChanged += OnProgress;
+        AddPauseSettings();
         ShowLevelTips();
         Refresh();
     }
@@ -390,6 +392,69 @@ public sealed class RetroGameUI : MonoBehaviour
     }
 
     // ---------- Screens ----------
+
+    // Adds SETTINGS to the saved three-button pause menu, so the prefab and the level scenes stay as they are.
+    private void AddPauseSettings()
+    {
+        var kit = new RetroRuntimeKit(transform);
+        var menu = (RectTransform)pausePanel.transform;
+        menu.sizeDelta = new Vector2(menu.sizeDelta.x, 590f);
+        PlaceInMenu(menu, "Header", 237f);
+        PlaceInMenu(menu, "RESUME Button", 140f);
+        RetroButton open = kit.Button(menu, "SETTINGS", new Vector2(0f, 54f), new Vector2(460f, 72f), 28f, OpenSettings);
+        open.transform.SetSiblingIndex(menu.Find("RESUME Button").GetSiblingIndex() + 1);
+        PlaceInMenu(menu, "RESTART Button", -32f);
+        PlaceInMenu(menu, "MAIN MENU Button", -118f);
+        PlaceInMenu(menu, "Hint", -222f);
+
+        Image panel = kit.Screen(transform, "Pause Settings", "SETTINGS", RetroPalette.Orange, Vector2.zero,
+            new Vector2(1120f, 600f));
+        panel.transform.SetSiblingIndex(pausePanel.transform.GetSiblingIndex() + 1);   // under the screen fade
+        RetroStepper music = kit.Stepper(panel.transform, "MUSIC", 130f);
+        RetroStepper sfx = kit.Stepper(panel.transform, "SOUND FX", 36f);
+        var settings = panel.gameObject.AddComponent<RetroSettingsPanel>();
+        RetroButton fullscreen = kit.Button(panel.transform, "FULLSCREEN", new Vector2(0f, -72f), new Vector2(560f, 72f), 24f,
+            settings.ToggleFullscreen);
+        kit.Button(panel.transform, "BACK", new Vector2(0f, -206f), new Vector2(320f, 72f), 28f, CloseSettings);
+        settings.Configure(music, sfx, fullscreen);
+        panel.gameObject.AddComponent<RetroPanelFocus>().Configure(music);
+        pauseSettings = panel.gameObject;
+    }
+
+    private static void PlaceInMenu(Transform menu, string child, float y)
+    {
+        if (menu.Find(child) is RectTransform rect)
+            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
+    }
+
+    private void OpenSettings()
+    {
+        if (manager.CurrentState != GameManager.GameState.Paused || transitioning)
+            return;
+
+        // GameManager resumes the game on Esc. Here Esc only means "back", so it must not listen for now.
+        manager.enabled = false;
+        pausePanel.SetActive(false);
+        pauseSettings.SetActive(true);
+        RetroAudio.DuckMusic(false);   // hear the music at the volume being chosen
+    }
+
+    private void CloseSettings()
+    {
+        manager.enabled = true;
+        pauseSettings.SetActive(false);
+        pausePanel.SetActive(true);
+        RetroAudio.DuckMusic(true);
+    }
+
+    // After every Update, so GameManager cannot see the same Esc press.
+    private void LateUpdate()
+    {
+        if (pauseSettings == null || !pauseSettings.activeSelf || !Input.GetKeyDown(KeyCode.Escape))
+            return;
+        RetroAudio.Play(RetroAudio.Back);
+        CloseSettings();
+    }
 
     private void ShowState(GameManager.GameState state)
     {

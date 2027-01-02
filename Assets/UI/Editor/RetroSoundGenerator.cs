@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEngine;
 
 // Tools > XMUM UI > Generate Retro Sounds
-// Synthesises every sound effect and the three music loops as 8-bit style WAV files (square, triangle
+// Synthesises every sound effect and the five music loops as 8-bit style WAV files (square, triangle
 // and noise waves, like old game consoles). Everything is generated here, so there are no
 // downloaded files and no licences to credit.
 public static class RetroSoundGenerator
@@ -84,6 +84,28 @@ public static class RetroSoundGenerator
                 74, 74, 77, 74, 81, -1, 79, 77,   76, -1, 80, -1, 83, -1, 80, 76,
             },
             roots: new[] { 45, 41, 43, 40, 45, 41, 38, 40 }, drums: true));
+
+        // Level 4: slower, sneaking home through the dark in D minor.
+        Save(RetroAudio.NightMusic, Song(122,
+            lead: new[]
+            {
+                62, -1, 65, -1, 69, -1, 68, 69,   74, -1, -1, 72, 69, -1, 0, 0,
+                65, -1, 70, -1, 74, -1, 73, 74,   73, -1, -1, -1, 69, -1, 64, -1,
+                62, 65, 69, 65, 74, -1, 72, -1,   72, -1, 69, -1, 65, -1, 69, 72,
+                70, -1, 67, -1, 62, -1, 67, 70,   69, -1, 73, -1, 76, -1, 0, 0,
+            },
+            roots: new[] { 38, 38, 34, 33, 38, 41, 43, 33 }, drums: false));
+
+        // Level 5: a bright C major march for graduation day.
+        Save(RetroAudio.GraduationMusic, Song(156,
+            lead: new[]
+            {
+                72, -1, 72, 74, 76, -1, 79, -1,   79, -1, 77, 76, 74, -1, 71, -1,
+                72, -1, 76, -1, 81, -1, 79, 76,   77, -1, 76, 74, 72, -1, 69, -1,
+                72, 76, 79, 76, 84, -1, -1, 79,   83, -1, 81, 79, 74, -1, 79, -1,
+                81, -1, 77, -1, 79, 81, 84, -1,   83, -1, 79, -1, 74, -1, 67, 71,
+            },
+            roots: new[] { 36, 43, 45, 41, 36, 43, 41, 43 }, drums: true));
 
         AssetDatabase.Refresh();
         Debug.Log("Retro sounds generated in " + Folder);
