@@ -38,7 +38,7 @@ public static class RetroMainMenuBuilder
         "SWE305 GAME DESIGN & DEVELOPMENT\n" +
         "XIAMEN UNIVERSITY MALAYSIA\n\n" +
         "ENVIRONMENT & MAP ............. MOHAMED AZIZ MEJRI\n" +
-        "PLAYER & MOVEMENT ............... NURDALET IMANBEK\n" +
+        "PLAYER & MOVEMENT .............. NURDAULET IMANBEK\n" +
         "OBSTACLES & WEATHER .......... MOHAMED TAIEB NOURI\n" +
         "GAME LOGIC & PROGRESSION ............. ANAS GUESMI\n" +
         "UI, INTRO & AUDIO ......... MOHAMED CHEDLY BELKHIR\n\n" +
@@ -99,7 +99,21 @@ public static class RetroMainMenuBuilder
             return null;
 
         RetroUIKit kit = RetroUIKit.Load(rebuildAssets);
-        GameObject root = BuildMenu(kit);
+
+        // Rebuild inside the existing prefab, so the scenes keep their links to it.
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null)
+        {
+            using (var scope = new PrefabUtility.EditPrefabContentsScope(PrefabPath))
+            {
+                RetroUIKit.Clear(scope.prefabContentsRoot);
+                BuildMenu(kit, scope.prefabContentsRoot);
+            }
+
+            Debug.Log("Updated " + PrefabPath);
+            return AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        }
+
+        GameObject root = BuildMenu(kit, new GameObject(InstanceName, typeof(RectTransform)) { layer = 5 });
         try
         {
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
@@ -113,24 +127,23 @@ public static class RetroMainMenuBuilder
         }
     }
 
-    private static GameObject BuildMenu(RetroUIKit kit)
+    private static GameObject BuildMenu(RetroUIKit kit, GameObject root)
     {
-        var root = new GameObject(InstanceName, typeof(RectTransform)) { layer = 5 };
-        var canvas = root.AddComponent<Canvas>();
+        var canvas = RetroUIKit.Get<Canvas>(root);
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 10;
-        var scaler = root.AddComponent<CanvasScaler>();
+        var scaler = RetroUIKit.Get<CanvasScaler>(root);
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.matchWidthOrHeight = 0.5f;
-        root.AddComponent<GraphicRaycaster>();
-        var navigation = root.AddComponent<GameSceneNavigation>();
-        var controller = root.AddComponent<RetroMenuController>();
+        RetroUIKit.Get<GraphicRaycaster>(root);
+        var navigation = RetroUIKit.Get<GameSceneNavigation>(root);
+        var controller = RetroUIKit.Get<RetroMenuController>(root);
 
         BuildTitle(root.transform, kit);
         (TMP_Text time, TMP_Text note) = BuildAlarmClock(root.transform, kit);
 
-        // ----- Main button list -----
+        // ----- Main button list (RetroMenuController adds LEVELS and its screen when the game starts) -----
         // On the left, so the campus stays visible.
         Image main = kit.Panel(root.transform, "Main Panel", Vector2.zero, new Vector2(620, 520), RetroPalette.Slate);
         RetroUIKit.Place(main.rectTransform, new Vector2(0, 0.5f), new Vector2(370, -60), new Vector2(620, 520));
@@ -177,7 +190,7 @@ public static class RetroMainMenuBuilder
         marker.gameObject.AddComponent<RetroPanelPop>();
         kit.Body(marker.transform, "Mark", "!", 40, RetroPalette.Ink, new Vector2(0, 2), new Vector2(48, 48));
         marker.gameObject.SetActive(false);
-        RetroMenuSceneBuilder.Build(root.transform, kit, root.AddComponent<RetroMenuSecrets>(), time, note,
+        RetroMenuSceneBuilder.Build(root.transform, kit, RetroUIKit.Get<RetroMenuSecrets>(root), time, note,
             marker.rectTransform);
 
         return root;

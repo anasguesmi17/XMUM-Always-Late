@@ -11,7 +11,7 @@ using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 // Tools > XMUM UI: builds the in-level retro UI (HUD, pop-ups, pause, results, fades) as one prefab
-// and installs it in Level1-3. The prototype HUD is hidden, not deleted; the prototype rain overlay stays.
+// and installs it in the levels. The prototype HUD is hidden, not deleted; the prototype rain overlay stays.
 public static class RetroGameUIBuilder
 {
     private const string PrefabPath = RetroUIKit.PrefabsFolder + "Retro Game UI.prefab";
@@ -62,6 +62,28 @@ public static class RetroGameUIBuilder
         }
     }
 
+    // Updates the shared prefab, which every level uses, and adds it only to levels that do not have it yet.
+    [MenuItem("Tools/XMUM UI/4b. Refresh Retro Game UI In All 5 Levels", priority = 5)]
+    public static void RefreshAllLevels()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+
+        GameObject prefab = Build();
+        string guid = AssetDatabase.AssetPathToGUID(PrefabPath);
+        SceneSetup[] previous = EditorSceneManager.GetSceneManagerSetup();
+        for (int level = 1; level <= 5; level++)
+        {
+            string path = $"Assets/Scenes/Level{level}.unity";
+            if (System.IO.File.Exists(path) && !System.IO.File.ReadAllText(path).Contains(guid))
+                Install(prefab, path);
+        }
+
+        if (previous.Length > 0 && previous.All(setup => !string.IsNullOrEmpty(setup.path)))
+            EditorSceneManager.RestoreSceneManagerSetup(previous);
+        Debug.Log("Retro game UI is up to date in all 5 levels.");
+    }
+
     private static void Install(GameObject prefab, string path)
     {
         Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
@@ -104,7 +126,22 @@ public static class RetroGameUIBuilder
         }
 
         RetroUIKit kit = RetroUIKit.Load();
-        GameObject root = BuildUI(kit, RetroPixelArt.LoadHud());
+
+        // Rebuild inside the existing prefab, so the scenes keep their links to it.
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null)
+        {
+            using (var scope = new PrefabUtility.EditPrefabContentsScope(PrefabPath))
+            {
+                RetroUIKit.Clear(scope.prefabContentsRoot);
+                BuildUI(kit, RetroPixelArt.LoadHud(), scope.prefabContentsRoot);
+            }
+
+            Debug.Log("Updated " + PrefabPath);
+            return AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        }
+
+        GameObject root = BuildUI(kit, RetroPixelArt.LoadHud(),
+            new GameObject(InstanceName, typeof(RectTransform)) { layer = 5 });
         try
         {
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
@@ -119,18 +156,17 @@ public static class RetroGameUIBuilder
 
     // ---------- Layout ----------
 
-    private static GameObject BuildUI(RetroUIKit kit, RetroPixelArt art)
+    private static GameObject BuildUI(RetroUIKit kit, RetroPixelArt art, GameObject root)
     {
-        var root = new GameObject(InstanceName, typeof(RectTransform)) { layer = 5 };
-        var canvas = root.AddComponent<Canvas>();
+        var canvas = RetroUIKit.Get<Canvas>(root);
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 20;
-        var scaler = root.AddComponent<CanvasScaler>();
+        var scaler = RetroUIKit.Get<CanvasScaler>(root);
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.matchWidthOrHeight = 0.5f;
-        root.AddComponent<GraphicRaycaster>();
-        var ui = root.AddComponent<RetroGameUI>();
+        RetroUIKit.Get<GraphicRaycaster>(root);
+        var ui = RetroUIKit.Get<RetroGameUI>(root);
 
         // ----- HUD -----
         RectTransform hud = RetroUIKit.Stretch(RetroUIKit.Node("HUD", root.transform));
@@ -231,7 +267,7 @@ public static class RetroGameUIBuilder
         Bind(ui, "dimmer", dimmer.gameObject);
         dimmer.gameObject.SetActive(false);
 
-        // Pause.
+        // Pause. RetroGameUI adds SETTINGS and its screen when a level starts.
         Image pausePanel = Screen(root.transform, kit, "Pause Menu", "PAUSED", RetroPalette.Orange,
             new Vector2(640, 520));
         RetroButton resume = kit.MakeButton(pausePanel.transform, "RESUME Button", "RESUME", new Vector2(0, 100),

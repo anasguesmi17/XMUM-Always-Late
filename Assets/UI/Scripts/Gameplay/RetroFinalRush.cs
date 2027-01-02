@@ -1,15 +1,26 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
-// What makes Level 3 the final level:
+// The set pieces of the two finales. Level 3 (the final exam):
 //  1. Exam notes to grab on the way: +2 seconds each, and an energy boost for finding all of them.
 //  2. Giant durians that roll down the hill, one or two lanes at a time (one lane is always free).
 //  3. The Monkey King, who chases the student over the last stretch and throws durians ahead of them.
+// Level 5 (graduation) is the rematch on a flat road: golden notes and a faster Monkey King, no rolling durians.
 // Everything is announced first (arrow or red ring) and follows the road, so it works on foot and by scooter.
 public sealed class RetroFinalRush : MonoBehaviour
 {
     public const string RollerName = "Rolling Durian", ShotName = "King Shot Ring", KingName = "Monkey King";
+
+    private const string GraduationPrefab = "Level 5 Finale";
+
+    [Header("Which finale")]
+    [SerializeField] private bool flatLinearFinale;             // Level 5: one flat road, no hill
+    [SerializeField] private bool enableRollingDurians = true;
+    [Tooltip("Used only when the level has no obstacle director of its own yet.")]
+    [SerializeField] private ObstacleDirector directorPrefab;
+    [SerializeField] private ObstacleLevelProfile directorProfile;
 
     [Header("Art")]
     [SerializeField] private Sprite note;
@@ -55,6 +66,38 @@ public sealed class RetroFinalRush : MonoBehaviour
     private Vector2 Feet => director.Player.transform.position;
     private PrototypeRoad.Segment On => movement != null ? movement.Segment : PrototypeRoad.Segment.Approach;
 
+    private PrototypeRoad.Segment RunRoad => flatLinearFinale ? PrototypeRoad.Segment.Approach : PrototypeRoad.Segment.Exam;
+
+    // Level 5 gets its finale from Resources when it starts, so the scene file does not have to be edited.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void WatchForGraduation()
+    {
+        SceneManager.sceneLoaded -= AddGraduationFinale;
+        SceneManager.sceneLoaded += AddGraduationFinale;
+    }
+
+    private static void AddGraduationFinale(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name != "Level5" || FindObjectOfType<RetroFinalRush>() != null)
+            return;
+
+        var prefab = Resources.Load<RetroFinalRush>(GraduationPrefab);
+        if (prefab != null)
+            SceneManager.MoveGameObjectToScene(Instantiate(prefab).gameObject, scene);
+    }
+
+    /// <summary>Turns this into the Level 5 version: flat road, four golden notes, a faster king.</summary>
+    public void ConfigureGraduation(ObstacleDirector director, ObstacleLevelProfile profile)
+    {
+        flatLinearFinale = true;
+        enableRollingDurians = false;
+        directorPrefab = director;
+        directorProfile = profile;
+        noteSpots = new[] { new Vector2(28f, -2.3f), new Vector2(67f, -0.3f), new Vector2(97f, -2.3f), new Vector2(125f, -0.3f) };
+        kingStretch = new Vector2(136f, 163.5f);
+        throwInterval = 1.05f;
+    }
+
     public void Configure(Sprite noteArt, Sprite bigDurian, Sprite thrownDurian, Sprite[] run, Sprite throwing)
     {
         note = noteArt;
@@ -67,6 +110,12 @@ public sealed class RetroFinalRush : MonoBehaviour
     private void Start()
     {
         director = ObstacleDirector.Instance;
+        if (director == null && directorPrefab != null)
+        {
+            director = Instantiate(directorPrefab);
+            director.SetProfile(directorProfile);
+        }
+
         road = director != null ? director.Road : null;
         if (road == null || director.Player == null)
         {
@@ -76,7 +125,12 @@ public sealed class RetroFinalRush : MonoBehaviour
 
         movement = director.Player.GetComponent<TestPlayerMovement>();
         foreach (Vector2 spot in noteSpots)
-            notes.Add(Piece("Exam Note", note, new Vector2(spot.x, Ground(spot.x) + spot.y), Order(spot.y)));
+        {
+            SpriteRenderer page = Piece("Exam Note", note, new Vector2(spot.x, Ground(spot.x) + spot.y), Order(spot.y));
+            if (flatLinearFinale)
+                page.color = Gold;
+            notes.Add(page);
+        }
     }
 
     private void OnDisable()
@@ -91,8 +145,8 @@ public sealed class RetroFinalRush : MonoBehaviour
             return;
 
         Vector2 feet = Feet;
-        bool climbing = On == PrototypeRoad.Segment.Exam;
-        bool onHill = climbing && feet.x > hillStretch.x && feet.x < hillStretch.y;
+        bool climbing = On == RunRoad;
+        bool onHill = enableRollingDurians && !flatLinearFinale && climbing && feet.x > hillStretch.x && feet.x < hillStretch.y;
         director.SetPieceActive = onHill || (climbing && feet.x > kingStretch.x - 6f);
 
         CollectNotes(feet);
@@ -129,7 +183,7 @@ public sealed class RetroFinalRush : MonoBehaviour
             page.transform.position = new Vector3(x, rest + 0.25f + Mathf.Round(Mathf.Sin(Time.time * 4f + i) * 2f) / 12f, 0f);
 
             // The D5 road runs under the hill, so notes up there cannot be reached from it.
-            bool sameRoad = x < road.Junction || On == PrototypeRoad.Segment.Exam;
+            bool sameRoad = flatLinearFinale || x < road.Junction || On == PrototypeRoad.Segment.Exam;
             if (!sameRoad || Mathf.Abs(feet.x - x) > 1f || Mathf.Abs(feet.y - rest) > 0.85f)
                 continue;
 
@@ -142,7 +196,7 @@ public sealed class RetroFinalRush : MonoBehaviour
             if (all)
                 director.Energy.Restore(allNotesEnergy);
             director.SpawnPopup(feet + Vector2.up * 2.3f,
-                all ? "ALL NOTES! READY FOR THE EXAM!" : $"NOTES {found}/{noteSpots.Length}  +{secondsPerNote:0} SEC", Gold, 1.3f, 3.2f);
+                all ? flatLinearFinale ? "ALL GOLDEN NOTES! SPRINT!" : "ALL NOTES! READY FOR THE EXAM!" : $"NOTES {found}/{noteSpots.Length}  +{secondsPerNote:0} SEC", Gold, 1.3f, 3.2f);
         }
     }
 
@@ -206,7 +260,7 @@ public sealed class RetroFinalRush : MonoBehaviour
     private IEnumerator KingChase()
     {
         SpriteRenderer king = Piece(KingName, kingRun[0], Vector2.zero, 60);
-        director.SpawnPopup(Feet + Vector2.up * 2.6f, "THE MONKEY KING! DON'T STOP!", Danger, 1.8f, 3.4f, director.Player.transform);
+        director.SpawnPopup(Feet + Vector2.up * 2.6f, flatLinearFinale ? "THE MONKEY KING IS BACK! RUN!" : "THE MONKEY KING! DON'T STOP!", Danger, 1.8f, 3.4f, director.Player.transform);
         RetroAudio.Play(RetroAudio.Alarm);
 
         float gap = 12f, lane = Lanes[1], throwTimer = 0.9f, pose = 0f, clock = 0f;
@@ -240,8 +294,9 @@ public sealed class RetroFinalRush : MonoBehaviour
             yield return null;
         }
 
-        // Monkeys are not allowed in the exam hall.
-        director.SpawnPopup(king.transform.position + Vector3.up * 4f, "NO MONKEYS IN THE EXAM!", Gold, 1.6f, 3f, king.transform);
+        // Monkeys are not allowed in the exam hall, or on the graduation stage.
+        director.SpawnPopup(king.transform.position + Vector3.up * 4f, 
+            flatLinearFinale ? "NO MONKEYS ON STAGE! CONGRATS!" : "NO MONKEYS IN THE EXAM!", Gold, 1.6f, 3f, king.transform);
         float back = king.transform.position.x;
         king.flipX = true;
         while (king != null && back > LeftEdge() - 3f)
@@ -305,7 +360,7 @@ public sealed class RetroFinalRush : MonoBehaviour
         return renderer;
     }
 
-    private float Ground(float x) => road.Elevation(PrototypeRoad.Segment.Exam, x);
+    private float Ground(float x) => road.Elevation(RunRoad, x);
     private float LaneOf(Vector2 feet) => road.LaneOffset(On, feet);
     private static int Order(float lane) => 50 - Mathf.RoundToInt(lane * 10f);
 

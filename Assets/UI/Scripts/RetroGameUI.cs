@@ -63,6 +63,8 @@ public sealed class RetroGameUI : MonoBehaviour
     private bool transitioning;
     private bool musicHurried;
     private Vector2 timerRest;
+    private GameObject pauseSettings;
+    private TMP_Text diplomaStats;
 
     // ---------- Setup ----------
 
@@ -84,11 +86,13 @@ public sealed class RetroGameUI : MonoBehaviour
         timerRest = timerText.rectTransform.anchoredPosition;
         FindPlayer();
 
-        levelText.text = level > 0 ? $"LEVEL {level} - {LevelName(level)}" : "PRACTICE RUN";
+        levelText.text = LevelTitle();
         controlsText.text = level == 3 || level == 0
             ? "WASD / ARROWS: MOVE     E: SCOOTER     SPACE: BREATHE     ESC: PAUSE"
             : "WASD / ARROWS: MOVE     SPACE: BREATHE     ESC: PAUSE";
         manager.ProgressChanged += OnProgress;
+        AddPauseSettings();
+        AddGraduation();
         ShowLevelTips();
         Refresh();
     }
@@ -126,14 +130,15 @@ public sealed class RetroGameUI : MonoBehaviour
         foreach (DestinationCheckpoint checkpoint in checkpoints)
             routeEnds.y = Mathf.Max(routeEnds.y, checkpoint.transform.position.x);
 
-        var landmarks = new List<RetroRouteStrip.Landmark> { new RetroRouteStrip.Landmark("LY5", 0f) };
+        string home = level == 4 ? "MAMAK" : "LY5";   // Level 4 is the run back to the dorm
+        var landmarks = new List<RetroRouteStrip.Landmark> { new RetroRouteStrip.Landmark(home, 0f) };
         foreach (DestinationCheckpoint checkpoint in checkpoints)
         {
             Vector3 position = checkpoint.transform.position;
             float fraction = RouteFraction(position, GuessSegment(position));
             if (fraction > 0.04f) // the start is already on the strip
                 landmarks.Add(new RetroRouteStrip.Landmark(
-                    Retro(checkpoint.name).Replace("CHECKPOINT", "").Trim(), fraction));
+                    ShortName(checkpoint.name), fraction));
         }
 
         if (level == 3 && road != null)
@@ -143,6 +148,10 @@ public sealed class RetroGameUI : MonoBehaviour
         routeStrip.SetRoute(landmarks);
         return true;
     }
+
+    // The strip only has room for a word or two per stop.
+    private static string ShortName(string checkpoint) =>
+        Retro(checkpoint).Replace("CHECKPOINT", "").Replace("FURONG ", "").Replace(" GREAT HALL", "").Replace(" DORM", "").Trim();
 
     private void ShowLevelTips()
     {
@@ -160,6 +169,14 @@ public sealed class RetroGameUI : MonoBehaviour
             case 3:
                 Info("FINAL EXAM! DON'T BE LATE!");
                 Info("TIP: GRAB THE SCOOTER AT D5 TO GO FASTER");
+                break;
+            case 4:
+                Info("ASSIGNMENT CLOSES AT 23:59! LAPTOP IS IN LY5!");
+                Info("STAY NEAR LIT STREET LAMPS & WATCH FOR HEADLIGHTS!");
+                break;
+            case 5:
+                Info("GRADUATION CEREMONY STARTS 09:00!");
+                Info("ONE LAST SPRINT TO A3 GREAT HALL!");
                 break;
         }
     }
@@ -216,6 +233,8 @@ public sealed class RetroGameUI : MonoBehaviour
 
         float remaining = timer.RemainingTime;
         SetText(timerText, timer.GetFormattedTime());
+        if (level >= 4)
+            SetText(levelText, LevelTitle());   // these two levels are about a time of day, so show it
 
         bool critical = remaining <= 15f;
         timerText.color = critical ? RetroPalette.Red : remaining <= 30f ? RetroPalette.Yellow : RetroPalette.Cream;
@@ -380,6 +399,113 @@ public sealed class RetroGameUI : MonoBehaviour
 
     // ---------- Screens ----------
 
+    // Adds SETTINGS to the saved three-button pause menu, so the prefab and the level scenes stay as they are.
+    private void AddPauseSettings()
+    {
+        var kit = new RetroRuntimeKit(transform);
+        var menu = (RectTransform)pausePanel.transform;
+        menu.sizeDelta = new Vector2(menu.sizeDelta.x, 590f);
+        PlaceInMenu(menu, "Header", 237f);
+        PlaceInMenu(menu, "RESUME Button", 140f);
+        RetroButton open = kit.Button(menu, "SETTINGS", new Vector2(0f, 54f), new Vector2(460f, 72f), 28f, OpenSettings);
+        open.transform.SetSiblingIndex(menu.Find("RESUME Button").GetSiblingIndex() + 1);
+        PlaceInMenu(menu, "RESTART Button", -32f);
+        PlaceInMenu(menu, "MAIN MENU Button", -118f);
+        PlaceInMenu(menu, "Hint", -222f);
+
+        Image panel = kit.Screen(transform, "Pause Settings", "SETTINGS", RetroPalette.Orange, Vector2.zero,
+            new Vector2(1120f, 600f));
+        panel.transform.SetSiblingIndex(pausePanel.transform.GetSiblingIndex() + 1);   // under the screen fade
+        RetroStepper music = kit.Stepper(panel.transform, "MUSIC", 130f);
+        RetroStepper sfx = kit.Stepper(panel.transform, "SOUND FX", 36f);
+        var settings = panel.gameObject.AddComponent<RetroSettingsPanel>();
+        RetroButton fullscreen = kit.Button(panel.transform, "FULLSCREEN", new Vector2(0f, -72f), new Vector2(560f, 72f), 24f,
+            settings.ToggleFullscreen);
+        kit.Button(panel.transform, "BACK", new Vector2(0f, -206f), new Vector2(320f, 72f), 28f, CloseSettings);
+        settings.Configure(music, sfx, fullscreen);
+        panel.gameObject.AddComponent<RetroPanelFocus>().Configure(music);
+        pauseSettings = panel.gameObject;
+    }
+
+    // The ending: a diploma with the final results next to the full credits. Replaces the old victory box.
+    private void AddGraduation()
+    {
+        finalPanel.transform.Find("Victory Panel").gameObject.SetActive(false);
+        var kit = new RetroRuntimeKit(transform);
+        RectTransform stage = RetroRuntimeKit.Stretch(
+            RetroRuntimeKit.Node(finalPanel.transform, "Graduation", Vector2.zero, Vector2.zero));
+        kit.Title(stage, "Heading", "YOU GRADUATED ON TIME!", 54f, RetroPalette.Yellow, new Vector2(0f, 420f),
+            new Vector2(1700f, 90f), TextAlignmentOptions.Center, true);
+
+        Color ink = RetroPalette.Ink, crimson = RetroPalette.Hex(0x8E1B2E);
+        Transform paper = RetroRuntimeKit.Picture(stage, "XMUM Diploma", RetroPixelIcons.Diploma(), new Vector2(-400f, 30f), 6f).transform;
+        kit.Title(paper, "Degree", "XMUM DIPLOMA", 44f, crimson, new Vector2(0f, 190f), new Vector2(860f, 60f));
+        kit.Title(paper, "University", "XIAMEN UNIVERSITY MALAYSIA\nB.ENG SOFTWARE ENGINEERING", 23f, ink, new Vector2(0f, 120f), new Vector2(860f, 80f));
+        kit.Body(paper, "Awarded", "THIS DIPLOMA IS AWARDED TO", 36f, ink, new Vector2(0f, 48f), new Vector2(860f, 44f));
+        kit.Title(paper, "Name", "THE ALWAYS LATE STUDENT", 30f, crimson, new Vector2(0f, 2f), new Vector2(860f, 50f));
+        kit.Body(paper, "Reason", "WHO OUTRAN 5 DEADLINES, 1 THUNDERSTORM\nAND THE MONKEY KING (TWICE)", 34f, ink, new Vector2(0f, -62f), new Vector2(860f, 80f));
+        diplomaStats = kit.Body(paper, "Results", "", 36f, crimson, new Vector2(-70f, -142f), new Vector2(700f, 44f));
+        kit.Body(paper, "Signed", "SIGNED: THE ALARM CLOCK, 07:57", 28f, ink, new Vector2(-70f, -186f), new Vector2(700f, 36f));
+
+        Image credits = kit.Panel(stage, "Credits", new Vector2(510f, 30f), new Vector2(720f, 636f), RetroPalette.Slate);
+        Image header = kit.Panel(credits.transform, "Header", new Vector2(0f, 262f), new Vector2(660f, 72f), RetroPalette.Orange, 6f);
+        kit.Title(header.transform, "Heading", "MADE BY", 32f, ink, new Vector2(0f, 2f), new Vector2(640f, 72f));
+        string[,] team =
+        {
+            { "ENVIRONMENT & MAP", "MOHAMED AZIZ MEJRI" }, { "PLAYER & MOVEMENT", "NURDAULET IMANBEK" },
+            { "OBSTACLES & WEATHER", "MOHAMED TAIEB NOURI" }, { "GAME LOGIC & PROGRESSION", "ANAS GUESMI" },
+            { "UI, INTRO & AUDIO", "MOHAMED CHEDLY BELKHIR" }
+        };
+        for (int i = 0; i < team.GetLength(0); i++)
+        {
+            float y = 190f - i * 84f;
+            kit.Body(credits.transform, "Role " + (i + 1), team[i, 0], 30f, RetroPalette.Orange, new Vector2(0f, y), new Vector2(680f, 34f));
+            kit.Title(credits.transform, "Member " + (i + 1), team[i, 1], 22f, RetroPalette.Cream, new Vector2(0f, y - 34f), new Vector2(680f, 34f));
+        }
+
+        kit.Body(credits.transform, "Course", "SWE305 GAME DESIGN & DEVELOPMENT\nTHANK YOU FOR PLAYING!", 30f, RetroPalette.Yellow,
+            new Vector2(0f, -268f), new Vector2(680f, 70f));
+
+        RetroButton home = kit.Button(stage, "MAIN MENU", new Vector2(-200f, -400f), new Vector2(360f, 76f), 24f, MainMenu);
+        kit.Button(stage, "PLAY AGAIN", new Vector2(200f, -400f), new Vector2(360f, 76f), 24f, Restart);
+        stage.gameObject.AddComponent<RetroPanelFocus>().Configure(home.GetComponent<Selectable>());
+    }
+
+    private static void PlaceInMenu(Transform menu, string child, float y)
+    {
+        if (menu.Find(child) is RectTransform rect)
+            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
+    }
+
+    private void OpenSettings()
+    {
+        if (manager.CurrentState != GameManager.GameState.Paused || transitioning)
+            return;
+
+        // GameManager resumes the game on Esc. Here Esc only means "back", so it must not listen for now.
+        manager.enabled = false;
+        pausePanel.SetActive(false);
+        pauseSettings.SetActive(true);
+        RetroAudio.DuckMusic(false);   // hear the music at the volume being chosen
+    }
+
+    private void CloseSettings()
+    {
+        manager.enabled = true;
+        pauseSettings.SetActive(false);
+        pausePanel.SetActive(true);
+        RetroAudio.DuckMusic(true);
+    }
+
+    // After every Update, so GameManager cannot see the same Esc press.
+    private void LateUpdate()
+    {
+        if (pauseSettings == null || !pauseSettings.activeSelf || !Input.GetKeyDown(KeyCode.Escape))
+            return;
+        RetroAudio.Play(RetroAudio.Back);
+        CloseSettings();
+    }
+
     private void ShowState(GameManager.GameState state)
     {
         bool paused = state == GameManager.GameState.Paused;
@@ -395,6 +521,7 @@ public sealed class RetroGameUI : MonoBehaviour
         pausePanel.SetActive(paused);
         winPanel.SetActive(won && !finished);
         finalPanel.SetActive(finished);
+        hud.SetActive(!finished);   // the diploma needs the whole screen
         losePanel.SetActive(lost);
         if (paused || won || lost)
         {
@@ -448,9 +575,13 @@ public sealed class RetroGameUI : MonoBehaviour
         if (finished)
         {
             finalStats.text = stats;
+            string grade = Grade(left / Mathf.Max(1f, total)).Split(' ')[0];
+            diplomaStats.text = $"TIME LEFT {timer.GetFormattedTime()}    ENERGY {EnergyPercent()}    GRADE {grade}";
             return;
         }
 
+        if (level == 4 && winPanel.transform.Find("Message") is Transform message)
+            message.GetComponent<TMP_Text>().text = "ASSIGNMENT SUBMITTED BEFORE 23:59!";
         winStats.text = stats;
         winGrade.text = "GRADE: " + Grade(left / Mathf.Max(1f, total));
         nextButton.SetActive(manager.CanAdvance);
@@ -458,9 +589,12 @@ public sealed class RetroGameUI : MonoBehaviour
 
     private void FillLoseScreen()
     {
-        loseMessage.text = collapsedWhenLost
-            ? "YOU PASSED OUT ON THE WAY.\nTHE LECTURE STARTED WITHOUT YOU!"
-            : "THE DOORS ARE CLOSED.\nTHE LECTURE STARTED WITHOUT YOU!";
+        string missed = level == 4 ? "SUBMISSION PORTAL CLOSED AT 23:59!"
+            : level == 5 ? "THE GRADUATION CEREMONY STARTED WITHOUT YOU!"
+            : "THE LECTURE STARTED WITHOUT YOU!";
+        string reason = collapsedWhenLost ? "YOU PASSED OUT ON THE WAY."
+            : level == 4 ? "TOO LATE TO HAND IT IN." : "THE DOORS ARE CLOSED.";
+        loseMessage.text = reason + "\n" + missed;
         loseStats.text = progressGroup.activeSelf
             ? $"YOU MADE IT {Mathf.FloorToInt(RouteProgress() * 100f)}% OF THE WAY"
             : "SO CLOSE... TRY AGAIN!";
@@ -547,5 +681,15 @@ public sealed class RetroGameUI : MonoBehaviour
     private static string LevelName(int number) =>
         number == 1 ? "THE MORNING LECTURE" :
         number == 2 ? "THE RAINY RUSH" :
-        number == 3 ? "THE FINAL EXAM" : "";
+        number == 3 ? "THE FINAL EXAM" :
+        number == 4 ? "THE 11:59 DEADLINE" :
+        number == 5 ? "GRADUATION DAY" : "";
+
+    private string LevelTitle()
+    {
+        if (level <= 0)
+            return "PRACTICE RUN";
+        string title = $"LEVEL {level} - {LevelName(level)}";
+        return level >= 4 ? $"{title}   {RetroCampusClock.TimeNow(level, out _)}" : title;
+    }
 }

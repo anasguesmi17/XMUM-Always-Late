@@ -164,6 +164,16 @@ public sealed class RetroUIKit
 
     // ---------- Object helpers ----------
 
+    public static T Get<T>(GameObject target) where T : Component =>
+        target.TryGetComponent(out T found) ? found : target.AddComponent<T>();
+
+    // Empties a prefab before it is rebuilt; the root and its components stay, so links to them keep working.
+    public static void Clear(GameObject root)
+    {
+        for (int i = root.transform.childCount - 1; i >= 0; i--)
+            Object.DestroyImmediate(root.transform.GetChild(i).gameObject);
+    }
+
     public static RectTransform Node(string name, Transform parent)
     {
         var go = new GameObject(name, typeof(RectTransform)) { layer = 5 };
