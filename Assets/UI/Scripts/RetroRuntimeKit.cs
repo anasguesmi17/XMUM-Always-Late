@@ -89,6 +89,7 @@ public sealed class RetroRuntimeKit
     {
         TMP_Text label = Body(parent, name, text, size, color, position, area, align);
         label.font = titleFont;
+        label.lineSpacing = 45f;   // this font has no space of its own between lines
         if (outlined)
             label.fontSharedMaterial = titleOutlined;
         return label;
@@ -103,6 +104,7 @@ public sealed class RetroRuntimeKit
         label.fontSize = size;
         label.color = color;
         label.alignment = align;
+        label.enableWordWrapping = true;
         label.raycastTarget = false;
         return label;
     }

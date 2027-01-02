@@ -42,6 +42,53 @@ public static class RetroPixelIcons
     public static Sprite Level(int level) => Draw("Level Icon " + level, Levels[level - 1]);
     public static Sprite Lock() => Draw("Padlock", Padlock);
 
+    /// <summary>An open paper scroll with a gold border, a crimson ribbon and a gold seal.</summary>
+    public static Sprite Diploma()
+    {
+        const int width = 152, height = 106;
+        Color paper = RetroPalette.Hex(0xF7E8C0), shade = RetroPalette.Hex(0xE3CC94), roll = RetroPalette.Hex(0xC9A968),
+            gold = RetroPalette.Hex(0xD9A52B), shine = RetroPalette.Hex(0xFFE37A), crimson = RetroPalette.Hex(0xB3203A),
+            fold = RetroPalette.Hex(0x7E1428), ink = RetroPalette.Ink;
+        var pixels = new Color[width, height];
+        for (int x = 0; x < width; x++)
+        for (int y = 0; y < height; y++)
+        {
+            bool rolled = y < 9 || y >= height - 9;
+            int side = Mathf.Min(x, width - 1 - x), end = Mathf.Min(y, height - 1 - y);
+            if (rolled)
+                pixels[x, y] = side == 0 && (end == 0 || end == 8) ? Color.clear
+                    : side == 0 || end == 0 || end == 8 ? ink : side < 4 || end == 6 || end == 7 ? roll : end == 2 ? paper : shade;
+            else if (side >= 4)
+                pixels[x, y] = side == 4 ? ink : side == 5 || end == 9 ? shade
+                    : (side == 9 && end >= 13) || (end == 13 && side >= 9) ? gold : paper;
+        }
+
+        // Ribbon tails below the seal, in the bottom right corner.
+        const int cx = 129, cy = 29;
+        for (int i = 0; i < 17; i++)
+        for (int w = 0; w < 6; w++)
+        {
+            bool notch = i > 13 && (w == 2 || w == 3);
+            if (notch)
+                continue;
+            pixels[cx - 7 - i / 4 + w, cy - 4 - i] = w == 0 || w == 5 ? fold : crimson;
+            pixels[cx + 2 + i / 4 + w, cy - 4 - i] = w == 0 || w == 5 ? fold : crimson;
+        }
+
+        for (int x = -10; x <= 10; x++)
+        for (int y = -10; y <= 10; y++)
+        {
+            float distance = Mathf.Sqrt(x * x + y * y);
+            if (distance > 10.3f)
+                continue;
+            bool star = Mathf.Abs(x) + Mathf.Abs(y) <= 4 || (x == 0 && Mathf.Abs(y) <= 5) || (y == 0 && Mathf.Abs(x) <= 5);
+            pixels[cx + x, cy + y] = distance > 9.2f ? ink : star ? crimson : distance > 7.4f && distance < 8.4f ? ink
+                : x + y < -6 ? RetroPalette.Hex(0xB98420) : x - y < -5 ? shine : gold;
+        }
+
+        return ToSprite("XMUM Diploma", pixels);
+    }
+
     private static Sprite Draw(string name, string[] rows)
     {
         var pixels = new Color[rows[0].Length, rows.Length];

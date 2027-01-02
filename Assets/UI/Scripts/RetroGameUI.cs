@@ -64,6 +64,7 @@ public sealed class RetroGameUI : MonoBehaviour
     private bool musicHurried;
     private Vector2 timerRest;
     private GameObject pauseSettings;
+    private TMP_Text diplomaStats;
 
     // ---------- Setup ----------
 
@@ -91,6 +92,7 @@ public sealed class RetroGameUI : MonoBehaviour
             : "WASD / ARROWS: MOVE     SPACE: BREATHE     ESC: PAUSE";
         manager.ProgressChanged += OnProgress;
         AddPauseSettings();
+        AddGraduation();
         ShowLevelTips();
         Refresh();
     }
@@ -136,7 +138,7 @@ public sealed class RetroGameUI : MonoBehaviour
             float fraction = RouteFraction(position, GuessSegment(position));
             if (fraction > 0.04f) // the start is already on the strip
                 landmarks.Add(new RetroRouteStrip.Landmark(
-                    Retro(checkpoint.name).Replace("CHECKPOINT", "").Trim(), fraction));
+                    ShortName(checkpoint.name), fraction));
         }
 
         if (level == 3 && road != null)
@@ -146,6 +148,10 @@ public sealed class RetroGameUI : MonoBehaviour
         routeStrip.SetRoute(landmarks);
         return true;
     }
+
+    // The strip only has room for a word or two per stop.
+    private static string ShortName(string checkpoint) =>
+        Retro(checkpoint).Replace("CHECKPOINT", "").Replace("FURONG ", "").Replace(" GREAT HALL", "").Replace(" DORM", "").Trim();
 
     private void ShowLevelTips()
     {
@@ -421,6 +427,50 @@ public sealed class RetroGameUI : MonoBehaviour
         pauseSettings = panel.gameObject;
     }
 
+    // The ending: a diploma with the final results next to the full credits. Replaces the old victory box.
+    private void AddGraduation()
+    {
+        finalPanel.transform.Find("Victory Panel").gameObject.SetActive(false);
+        var kit = new RetroRuntimeKit(transform);
+        RectTransform stage = RetroRuntimeKit.Stretch(
+            RetroRuntimeKit.Node(finalPanel.transform, "Graduation", Vector2.zero, Vector2.zero));
+        kit.Title(stage, "Heading", "YOU GRADUATED ON TIME!", 54f, RetroPalette.Yellow, new Vector2(0f, 420f),
+            new Vector2(1700f, 90f), TextAlignmentOptions.Center, true);
+
+        Color ink = RetroPalette.Ink, crimson = RetroPalette.Hex(0x8E1B2E);
+        Transform paper = RetroRuntimeKit.Picture(stage, "XMUM Diploma", RetroPixelIcons.Diploma(), new Vector2(-400f, 30f), 6f).transform;
+        kit.Title(paper, "Degree", "XMUM DIPLOMA", 44f, crimson, new Vector2(0f, 190f), new Vector2(860f, 60f));
+        kit.Title(paper, "University", "XIAMEN UNIVERSITY MALAYSIA\nB.ENG SOFTWARE ENGINEERING", 23f, ink, new Vector2(0f, 120f), new Vector2(860f, 80f));
+        kit.Body(paper, "Awarded", "THIS DIPLOMA IS AWARDED TO", 36f, ink, new Vector2(0f, 48f), new Vector2(860f, 44f));
+        kit.Title(paper, "Name", "THE ALWAYS LATE STUDENT", 30f, crimson, new Vector2(0f, 2f), new Vector2(860f, 50f));
+        kit.Body(paper, "Reason", "WHO OUTRAN 5 DEADLINES, 1 THUNDERSTORM\nAND THE MONKEY KING (TWICE)", 34f, ink, new Vector2(0f, -62f), new Vector2(860f, 80f));
+        diplomaStats = kit.Body(paper, "Results", "", 36f, crimson, new Vector2(-70f, -142f), new Vector2(700f, 44f));
+        kit.Body(paper, "Signed", "SIGNED: THE ALARM CLOCK, 07:57", 28f, ink, new Vector2(-70f, -186f), new Vector2(700f, 36f));
+
+        Image credits = kit.Panel(stage, "Credits", new Vector2(510f, 30f), new Vector2(720f, 636f), RetroPalette.Slate);
+        Image header = kit.Panel(credits.transform, "Header", new Vector2(0f, 262f), new Vector2(660f, 72f), RetroPalette.Orange, 6f);
+        kit.Title(header.transform, "Heading", "MADE BY", 32f, ink, new Vector2(0f, 2f), new Vector2(640f, 72f));
+        string[,] team =
+        {
+            { "ENVIRONMENT & MAP", "MOHAMED AZIZ MEJRI" }, { "PLAYER & MOVEMENT", "NURDAULET IMANBEK" },
+            { "OBSTACLES & WEATHER", "MOHAMED TAIEB NOURI" }, { "GAME LOGIC & PROGRESSION", "ANAS GUESMI" },
+            { "UI, INTRO & AUDIO", "MOHAMED CHEDLY BELKHIR" }
+        };
+        for (int i = 0; i < team.GetLength(0); i++)
+        {
+            float y = 190f - i * 84f;
+            kit.Body(credits.transform, "Role " + (i + 1), team[i, 0], 30f, RetroPalette.Orange, new Vector2(0f, y), new Vector2(680f, 34f));
+            kit.Title(credits.transform, "Member " + (i + 1), team[i, 1], 22f, RetroPalette.Cream, new Vector2(0f, y - 34f), new Vector2(680f, 34f));
+        }
+
+        kit.Body(credits.transform, "Course", "SWE305 GAME DESIGN & DEVELOPMENT\nTHANK YOU FOR PLAYING!", 30f, RetroPalette.Yellow,
+            new Vector2(0f, -268f), new Vector2(680f, 70f));
+
+        RetroButton home = kit.Button(stage, "MAIN MENU", new Vector2(-200f, -400f), new Vector2(360f, 76f), 24f, MainMenu);
+        kit.Button(stage, "PLAY AGAIN", new Vector2(200f, -400f), new Vector2(360f, 76f), 24f, Restart);
+        stage.gameObject.AddComponent<RetroPanelFocus>().Configure(home.GetComponent<Selectable>());
+    }
+
     private static void PlaceInMenu(Transform menu, string child, float y)
     {
         if (menu.Find(child) is RectTransform rect)
@@ -471,6 +521,7 @@ public sealed class RetroGameUI : MonoBehaviour
         pausePanel.SetActive(paused);
         winPanel.SetActive(won && !finished);
         finalPanel.SetActive(finished);
+        hud.SetActive(!finished);   // the diploma needs the whole screen
         losePanel.SetActive(lost);
         if (paused || won || lost)
         {
@@ -524,6 +575,8 @@ public sealed class RetroGameUI : MonoBehaviour
         if (finished)
         {
             finalStats.text = stats;
+            string grade = Grade(left / Mathf.Max(1f, total)).Split(' ')[0];
+            diplomaStats.text = $"TIME LEFT {timer.GetFormattedTime()}    ENERGY {EnergyPercent()}    GRADE {grade}";
             return;
         }
 
