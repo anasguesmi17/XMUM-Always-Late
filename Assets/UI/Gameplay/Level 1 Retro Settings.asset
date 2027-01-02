@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c79bb86a569b30a4d955603a9e46cf0c, type: 3}
   m_Name: Level 1 Retro Settings
   m_EditorClassIdentifier: 
-  duration: 115
+  duration: 100
   nextScenePath: Assets/Scenes/Level2.unity
   isFinalLevel: 0
   objectives:
@@ -29,7 +29,7 @@ MonoBehaviour:
     description: Reach A1
     requiredCollectible: 
   maxEnergy: 100
-  movementDrain: 2.6
+  movementDrain: 1.5
   restRecovery: 3
   shelterRecovery: 8
   rainDrain: 0
