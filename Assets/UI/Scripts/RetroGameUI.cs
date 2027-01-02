@@ -84,7 +84,7 @@ public sealed class RetroGameUI : MonoBehaviour
         timerRest = timerText.rectTransform.anchoredPosition;
         FindPlayer();
 
-        levelText.text = level > 0 ? $"LEVEL {level} - {LevelName(level)}" : "PRACTICE RUN";
+        levelText.text = LevelTitle();
         controlsText.text = level == 3 || level == 0
             ? "WASD / ARROWS: MOVE     E: SCOOTER     SPACE: BREATHE     ESC: PAUSE"
             : "WASD / ARROWS: MOVE     SPACE: BREATHE     ESC: PAUSE";
@@ -126,7 +126,8 @@ public sealed class RetroGameUI : MonoBehaviour
         foreach (DestinationCheckpoint checkpoint in checkpoints)
             routeEnds.y = Mathf.Max(routeEnds.y, checkpoint.transform.position.x);
 
-        var landmarks = new List<RetroRouteStrip.Landmark> { new RetroRouteStrip.Landmark("LY5", 0f) };
+        string home = level == 4 ? "MAMAK" : "LY5";   // Level 4 is the run back to the dorm
+        var landmarks = new List<RetroRouteStrip.Landmark> { new RetroRouteStrip.Landmark(home, 0f) };
         foreach (DestinationCheckpoint checkpoint in checkpoints)
         {
             Vector3 position = checkpoint.transform.position;
@@ -160,6 +161,14 @@ public sealed class RetroGameUI : MonoBehaviour
             case 3:
                 Info("FINAL EXAM! DON'T BE LATE!");
                 Info("TIP: GRAB THE SCOOTER AT D5 TO GO FASTER");
+                break;
+            case 4:
+                Info("ASSIGNMENT CLOSES AT 23:59! LAPTOP IS IN LY5!");
+                Info("STAY NEAR LIT STREET LAMPS & WATCH FOR HEADLIGHTS!");
+                break;
+            case 5:
+                Info("GRADUATION CEREMONY STARTS 09:00!");
+                Info("ONE LAST SPRINT TO A3 GREAT HALL!");
                 break;
         }
     }
@@ -216,6 +225,8 @@ public sealed class RetroGameUI : MonoBehaviour
 
         float remaining = timer.RemainingTime;
         SetText(timerText, timer.GetFormattedTime());
+        if (level >= 4)
+            SetText(levelText, LevelTitle());   // these two levels are about a time of day, so show it
 
         bool critical = remaining <= 15f;
         timerText.color = critical ? RetroPalette.Red : remaining <= 30f ? RetroPalette.Yellow : RetroPalette.Cream;
@@ -451,6 +462,8 @@ public sealed class RetroGameUI : MonoBehaviour
             return;
         }
 
+        if (level == 4 && winPanel.transform.Find("Message") is Transform message)
+            message.GetComponent<TMP_Text>().text = "ASSIGNMENT SUBMITTED BEFORE 23:59!";
         winStats.text = stats;
         winGrade.text = "GRADE: " + Grade(left / Mathf.Max(1f, total));
         nextButton.SetActive(manager.CanAdvance);
@@ -458,9 +471,12 @@ public sealed class RetroGameUI : MonoBehaviour
 
     private void FillLoseScreen()
     {
-        loseMessage.text = collapsedWhenLost
-            ? "YOU PASSED OUT ON THE WAY.\nTHE LECTURE STARTED WITHOUT YOU!"
-            : "THE DOORS ARE CLOSED.\nTHE LECTURE STARTED WITHOUT YOU!";
+        string missed = level == 4 ? "SUBMISSION PORTAL CLOSED AT 23:59!"
+            : level == 5 ? "THE GRADUATION CEREMONY STARTED WITHOUT YOU!"
+            : "THE LECTURE STARTED WITHOUT YOU!";
+        string reason = collapsedWhenLost ? "YOU PASSED OUT ON THE WAY."
+            : level == 4 ? "TOO LATE TO HAND IT IN." : "THE DOORS ARE CLOSED.";
+        loseMessage.text = reason + "\n" + missed;
         loseStats.text = progressGroup.activeSelf
             ? $"YOU MADE IT {Mathf.FloorToInt(RouteProgress() * 100f)}% OF THE WAY"
             : "SO CLOSE... TRY AGAIN!";
@@ -547,5 +563,15 @@ public sealed class RetroGameUI : MonoBehaviour
     private static string LevelName(int number) =>
         number == 1 ? "THE MORNING LECTURE" :
         number == 2 ? "THE RAINY RUSH" :
-        number == 3 ? "THE FINAL EXAM" : "";
+        number == 3 ? "THE FINAL EXAM" :
+        number == 4 ? "THE 11:59 DEADLINE" :
+        number == 5 ? "GRADUATION DAY" : "";
+
+    private string LevelTitle()
+    {
+        if (level <= 0)
+            return "PRACTICE RUN";
+        string title = $"LEVEL {level} - {LevelName(level)}";
+        return level >= 4 ? $"{title}   {RetroCampusClock.TimeNow(level, out _)}" : title;
+    }
 }

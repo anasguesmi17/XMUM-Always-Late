@@ -38,7 +38,7 @@ public static class RetroMainMenuBuilder
         "SWE305 GAME DESIGN & DEVELOPMENT\n" +
         "XIAMEN UNIVERSITY MALAYSIA\n\n" +
         "ENVIRONMENT & MAP ............. MOHAMED AZIZ MEJRI\n" +
-        "PLAYER & MOVEMENT ............... NURDALET IMANBEK\n" +
+        "PLAYER & MOVEMENT .............. NURDAULET IMANBEK\n" +
         "OBSTACLES & WEATHER .......... MOHAMED TAIEB NOURI\n" +
         "GAME LOGIC & PROGRESSION ............. ANAS GUESMI\n" +
         "UI, INTRO & AUDIO ......... MOHAMED CHEDLY BELKHIR\n\n" +
