@@ -127,6 +127,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   spawnerEnabled: 0
   localCorridorDemoMode: 0
+  singleDemoTriggerPerVisit: 1
+  demoTriggerRadius: 6.5
   demoSpawnRightOffset: 9.5
   buggyFrames:
   - {fileID: 21300000, guid: 9b41e72c83f04d6a81c5a74f12e90b31, type: 3}

@@ -24,6 +24,9 @@ MonoBehaviour:
   enableTropicalRain: 1
   enableOncomingScooters: 0
   allowWeavingScooters: 0
+  enableSecurityBuggy: 0
+  randomSpawnerCutoffX: 0
+  nightLampSafeRadius: 3.5
   smartAttacks: 1
   monkeyTelegraphSeconds: 0.7
   monkeyEnergyCost: 12
@@ -51,3 +54,7 @@ MonoBehaviour:
   scooterSpeedRange: {x: 9.8, y: 13.2}
   scooterEnergyCost: 16
   weavingScooterChance: 0.45
+  buggyIntervalRange: {x: 10.5, y: 14.5}
+  buggyTelegraphSeconds: 1
+  buggySpeed: 5.6
+  buggyEnergyCost: 12

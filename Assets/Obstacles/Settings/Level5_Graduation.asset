@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Level5_Graduation
   m_EditorClassIdentifier: 
   levelNumber: 5
-  profileTitle: "Level 5 \u2014 Graduation Day Finale (LY5 -> Furong Bridge -> A3 Stage)"
+  profileTitle: "Level 5 \u2014 Graduation Day Finale (LY5 -> Furong Bridge -> A3
+    Stage)"
   defaultLaneBounds: {x: -2.85, y: 0.25}
   enableMonkeys: 1
   enableLizards: 1
